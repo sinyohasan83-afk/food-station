@@ -11,7 +11,13 @@ if ($pdo) {
         $pdo->prepare("UPDATE pesan SET is_read = 1 WHERE tenant_account_id = ? AND pengirim = 'admin' AND is_read = 0")
             ->execute([$tenantId]);
 
-        $stmt = $pdo->prepare("SELECT * FROM pesan WHERE tenant_account_id = ? ORDER BY created_at ASC");
+        $stmt = $pdo->prepare("
+            SELECT p.*, u.nama AS admin_nama
+            FROM pesan p
+            LEFT JOIN users u ON u.id = p.admin_user_id
+            WHERE p.tenant_account_id = ?
+            ORDER BY p.created_at ASC
+        ");
         $stmt->execute([$tenantId]);
         $messages = $stmt->fetchAll();
 
@@ -102,7 +108,7 @@ if ($pdo) {
       <div class="flex <?= $isTenantMsg ? 'justify-end' : 'justify-start' ?>">
         <div class="<?= $isTenantMsg ? 'bg-indigo-600/20 border-indigo-500/25' : 'bg-white/8 border-white/10' ?> border rounded-2xl px-4 py-2.5 max-w-[75%]">
           <?php if (!$isTenantMsg): ?>
-            <p class="text-[10px] font-bold text-emerald-400 mb-0.5 uppercase tracking-widest">Admin</p>
+            <p class="text-[10px] font-bold text-emerald-400 mb-0.5 uppercase tracking-widest"><?= htmlspecialchars($m['admin_nama'] ?? 'Admin') ?></p>
           <?php endif; ?>
           <p class="text-sm text-white/90 whitespace-pre-wrap"><?= htmlspecialchars($m['isi']) ?></p>
           <?php if ($m['lampiran']): ?>

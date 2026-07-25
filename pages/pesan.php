@@ -28,7 +28,13 @@ if ($pdo) {
                 $pdo->prepare("UPDATE pesan SET is_read = 1 WHERE tenant_account_id = ? AND pengirim = 'tenant' AND is_read = 0")
                     ->execute([$tenantId]);
 
-                $msgStmt = $pdo->prepare("SELECT * FROM pesan WHERE tenant_account_id = ? ORDER BY created_at ASC");
+                $msgStmt = $pdo->prepare("
+                    SELECT p.*, u.nama AS admin_nama
+                    FROM pesan p
+                    LEFT JOIN users u ON u.id = p.admin_user_id
+                    WHERE p.tenant_account_id = ?
+                    ORDER BY p.created_at ASC
+                ");
                 $msgStmt->execute([$tenantId]);
                 $messages = $msgStmt->fetchAll();
             }
@@ -107,9 +113,13 @@ if ($pdo) {
         <?php foreach ($messages as $m):
           $isAdmin = $m['pengirim'] === 'admin';
           $ext = $m['lampiran'] ? strtolower(pathinfo($m['lampiran'], PATHINFO_EXTENSION)) : null;
+          $senderLabel = $isAdmin
+            ? ($m['admin_nama'] ?? 'Admin') . ((int)$m['admin_user_id'] === (int)($_SESSION['user_id'] ?? 0) ? ' (Anda)' : '')
+            : $activeTenant['nama'];
         ?>
           <div class="flex <?= $isAdmin ? 'justify-end' : 'justify-start' ?>">
             <div class="<?= $isAdmin ? 'bg-emerald-600/20 border-emerald-500/25' : 'bg-white/8 border-white/10' ?> border rounded-2xl px-4 py-2.5 max-w-[75%]">
+              <p class="text-[10px] font-bold <?= $isAdmin ? 'text-emerald-400' : 'text-white/40' ?> mb-0.5 uppercase tracking-widest"><?= htmlspecialchars($senderLabel) ?></p>
               <p class="text-sm text-white/90 whitespace-pre-wrap"><?= htmlspecialchars($m['isi']) ?></p>
               <?php if ($m['lampiran']): ?>
                 <?php if (in_array($ext, ['jpg','jpeg','png','webp'])): ?>

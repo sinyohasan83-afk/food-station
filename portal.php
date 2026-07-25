@@ -3,7 +3,7 @@ if (session_status() === PHP_SESSION_NONE) session_start();
 require_once 'includes/auth_tenant.php';
 
 $page       = $_GET['page'] ?? 'home';
-$validPages = ['home', 'gudang', 'toko', 'kantin_gudang', 'kantin_toko', 'pesan', 'lengkapi'];
+$validPages = ['home', 'gudang', 'toko', 'kantin_gudang', 'kantin_toko', 'pesan', 'lengkapi', 'profil'];
 if (!in_array($page, $validPages)) $page = 'home';
 
 $pageTitle = 'PT. Food Station — Portal Penyewa';
@@ -51,6 +51,9 @@ $assetBase = '';
           break;
         case 'lengkapi':
           include 'pages/portal_lengkapi.php';
+          break;
+        case 'profil':
+          include 'pages/portal_profil.php';
           break;
       }
       ?>
