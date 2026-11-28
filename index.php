@@ -110,10 +110,23 @@ $assetBase  = '';
       <!-- Stats Row -->
       <div class="grid grid-cols-3 gap-3 mb-8">
         <?php
+        // Hitung unit tersedia (status Kosong) langsung dari database
+        $avail = [1 => 0, 2 => 0, 3 => 0]; // 1=Gudang, 2=Toko, 3=Kantin
+        require_once 'includes/db.php';
+        if (!empty($pdo)) {
+            try {
+                $q = $pdo->query("SELECT kategori_id, COUNT(*) AS jml FROM units WHERE status = 'Kosong' GROUP BY kategori_id");
+                foreach ($q->fetchAll() as $r) {
+                    $avail[(int)$r['kategori_id']] = (int)$r['jml'];
+                }
+            } catch (PDOException $e) {
+                // biarkan 0 jika gagal
+            }
+        }
         $stats = [
-          ['label'=>'Gudang','val'=>'12','color'=>'text-orange-400','dot'=>'bg-orange-500'],
-          ['label'=>'Toko',  'val'=>'5', 'color'=>'text-sky-400',   'dot'=>'bg-sky-500'],
-          ['label'=>'Kantin','val'=>'3', 'color'=>'text-emerald-400','dot'=>'bg-emerald-500'],
+          ['label'=>'Gudang','val'=>$avail[1],'color'=>'text-orange-400','dot'=>'bg-orange-500'],
+          ['label'=>'Toko',  'val'=>$avail[2],'color'=>'text-sky-400',   'dot'=>'bg-sky-500'],
+          ['label'=>'Kantin','val'=>$avail[3],'color'=>'text-emerald-400','dot'=>'bg-emerald-500'],
         ];
         foreach ($stats as $s): ?>
           <div class="glass rounded-2xl p-3 text-center">
