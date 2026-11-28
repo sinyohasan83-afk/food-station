@@ -8,9 +8,10 @@ $countUnreadPesan = 0;
 
 if ($pdo) {
     try {
-        $countGudang = (int)$pdo->query("SELECT COUNT(*) c FROM units WHERE kategori_id = 1")->fetch()['c'];
-        $countToko   = (int)$pdo->query("SELECT COUNT(*) c FROM units WHERE kategori_id = 2")->fetch()['c'];
-        $countKantin = (int)$pdo->query("SELECT COUNT(*) c FROM units WHERE kategori_id = 3")->fetch()['c'];
+        // Badge menampilkan unit TERSEDIA (status Kosong) — sama dengan kartu di halaman login
+        $countGudang = (int)$pdo->query("SELECT COUNT(*) c FROM units WHERE kategori_id = 1 AND status = 'Kosong'")->fetch()['c'];
+        $countToko   = (int)$pdo->query("SELECT COUNT(*) c FROM units WHERE kategori_id = 2 AND status = 'Kosong'")->fetch()['c'];
+        $countKantin = (int)$pdo->query("SELECT COUNT(*) c FROM units WHERE kategori_id = 3 AND status = 'Kosong'")->fetch()['c'];
         $countPengajuan = (int)$pdo->query("SELECT COUNT(*) c FROM booking_requests WHERE status = 'Menunggu'")->fetch()['c'];
         $countUnreadPesan = (int)$pdo->query("SELECT COUNT(*) c FROM pesan WHERE pengirim = 'tenant' AND is_read = 0")->fetch()['c'];
     } catch (PDOException $e) {
@@ -38,7 +39,7 @@ if ($pdo) {
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
     </span>
     <span>Gudang</span>
-    <span class="ml-auto sidebar-count bg-orange-500/20 text-orange-400"><?= $countGudang ?></span>
+    <span class="ml-auto sidebar-count bg-orange-500/20 text-orange-400" title="Unit tersedia"><?= $countGudang ?></span>
   </a>
 
   <a href="dashboard.php?page=toko" class="sidebar-link <?= $currentPage === 'toko' ? 'active' : '' ?>">
@@ -46,7 +47,7 @@ if ($pdo) {
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
     </span>
     <span>Toko</span>
-    <span class="ml-auto sidebar-count bg-sky-500/20 text-sky-400"><?= $countToko ?></span>
+    <span class="ml-auto sidebar-count bg-sky-500/20 text-sky-400" title="Unit tersedia"><?= $countToko ?></span>
   </a>
 
   <!-- Kantin with submenu -->
@@ -56,7 +57,7 @@ if ($pdo) {
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
       </span>
       <span>Kantin</span>
-      <span class="ml-auto sidebar-count bg-emerald-500/20 text-emerald-400"><?= $countKantin ?></span>
+      <span class="ml-auto sidebar-count bg-emerald-500/20 text-emerald-400" title="Unit tersedia"><?= $countKantin ?></span>
       <svg id="kantinArrow" class="w-4 h-4 ml-1 text-white/30 transition-transform <?= in_array($currentPage, ['kantin_gudang','kantin_toko']) ? 'rotate-180' : '' ?>" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
     </button>
     <div id="kantinSub" class="submenu <?= in_array($currentPage, ['kantin_gudang','kantin_toko']) ? 'open' : '' ?>">
