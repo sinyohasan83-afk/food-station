@@ -56,10 +56,21 @@ try {
         flash_redirect($redirectTo, 'error', 'Unit ini sudah tidak tersedia.');
     }
 
-    // 1) Buat data penyewa minimal — detail lengkap (NIK/NPWP/alamat/dll) diisi sendiri oleh penyewa nanti
-    $insPenyewa = $pdo->prepare("INSERT INTO penyewa (tenant_account_id, nama, telepon) VALUES (?,?,?)");
-    $insPenyewa->execute([$booking['tenant_account_id'], $booking['nama_pemohon'], $booking['telepon']]);
-    $penyewaId = (int)$pdo->lastInsertId();
+    // 1) Masukkan ke Data Penyewa. Jika akun ini sudah pernah jadi penyewa (sewa unit kedua dst.),
+    //    pakai data penyewa yang sudah ada agar tidak muncul nama ganda di daftar penyewa.
+    $cekPenyewa = $pdo->prepare("SELECT id FROM penyewa WHERE tenant_account_id = ? ORDER BY id ASC LIMIT 1");
+    $cekPenyewa->execute([$booking['tenant_account_id']]);
+    $penyewaId = (int)($cekPenyewa->fetchColumn() ?: 0);
+
+    if ($penyewaId === 0) {
+        // Data minimal — detail lengkap (NIK/NPWP/alamat/dll) diisi sendiri oleh penyewa nanti
+        $insPenyewa = $pdo->prepare("INSERT INTO penyewa (tenant_account_id, nama, telepon) VALUES (?,?,?)");
+        $insPenyewa->execute([$booking['tenant_account_id'], $booking['nama_pemohon'], $booking['telepon']]);
+        $penyewaId = (int)$pdo->lastInsertId();
+        if ($penyewaId <= 0) {
+            throw new RuntimeException('Tabel penyewa belum memiliki AUTO_INCREMENT. Jalankan migration_v7_fix_auto_increment.sql di phpMyAdmin.');
+        }
+    }
     $kodePenyewa = 'PYW-' . str_pad($penyewaId, 4, '0', STR_PAD_LEFT);
 
     // 2) Buat kontrak (nomor sementara, diupdate setelah dapat id)
@@ -69,6 +80,9 @@ try {
     // Nomor sementara harus unik (kolom nomor UNIQUE) supaya tidak bentrok dengan sisa baris 'TMP'
     $insKontrak->execute(['TMP-' . bin2hex(random_bytes(6)), $penyewaId, $booking['unit_id'], $tanggalMulai, $tanggalSelesai, $hargaSewa, $deposit, $catatan ?: null, $adminId]);
     $kontrakId = (int)$pdo->lastInsertId();
+    if ($kontrakId <= 0) {
+        throw new RuntimeException('Tabel kontrak belum memiliki AUTO_INCREMENT. Jalankan migration_v7_fix_auto_increment.sql di phpMyAdmin.');
+    }
 
     // Nomor final; jika sudah dipakai (mis. setelah reset AUTO_INCREMENT), tambahkan akhiran -2, -3, dst.
     $baseNomor = sprintf('KTR/%s/%03d', date('Y'), $kontrakId);
@@ -112,8 +126,8 @@ try {
         ->execute([$adminId, "{$booking['nama_pemohon']} — kontrak baru dari persetujuan pengajuan sewa", $nomorKontrak]);
 
     $pdo->commit();
-    flash_redirect($redirectTo, 'success', "Pengajuan disetujui. Kontrak {$nomorKontrak} dibuat, penyewa diminta melengkapi datanya sendiri.");
-} catch (PDOException $e) {
+    flash_redirect($redirectTo, 'success', "Pengajuan disetujui. Kontrak {$nomorKontrak} dibuat, penyewa masuk ke Data Penyewa dan unit kini berstatus Terisi.");
+} catch (PDOException | RuntimeException $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
     error_log('[booking_approve] booking #' . $bookingId . ': ' . $e->getMessage());
     // Tampilkan detail singkat ke admin agar penyebabnya bisa ditelusuri
