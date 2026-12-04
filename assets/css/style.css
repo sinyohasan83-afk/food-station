@@ -630,6 +630,8 @@ body.light .text-white\/40, body.light .text-white\/35, body.light .text-white\/
 body.light .text-white\/25, body.light .text-white\/20 { color: rgba(30,41,59,0.45) !important; }
 body.light .text-white\/60, body.light .text-white\/70 { color: rgba(30,41,59,0.70) !important; }
 body.light .text-white\/50 { color: rgba(30,41,59,0.55) !important; }
+/* Teks utama dengan opacity tinggi (mis. isi pesan di kotak masuk) — harus tetap jelas terbaca */
+body.light .text-white\/80, body.light .text-white\/90 { color: rgba(30,41,59,0.90) !important; }
 
 body.light .border-white\/5  { border-color: rgba(30,41,59,0.07) !important; }
 body.light .border-white\/8  { border-color: rgba(30,41,59,0.09) !important; }
@@ -638,7 +640,9 @@ body.light .border-white\/20 { border-color: rgba(30,41,59,0.18) !important; }
 
 body.light .bg-white\/3  { background: rgba(30,41,59,0.03) !important; }
 body.light .bg-white\/5  { background: rgba(30,41,59,0.05) !important; }
+body.light .bg-white\/8  { background: rgba(30,41,59,0.06) !important; }
 body.light .bg-white\/10 { background: rgba(30,41,59,0.07) !important; }
+body.light .bg-white\/20 { background: rgba(30,41,59,0.10) !important; }
 
 body.light .bg-black\/40 { background: rgba(241,245,249,0.70) !important; }
 
