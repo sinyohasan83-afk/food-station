@@ -15,6 +15,24 @@ if ($page === 'pengaturan' && ($_SESSION['user_role'] ?? '') !== 'superadmin') {
     flash_redirect('dashboard.php?page=home', 'error', 'Akses ditolak. Menu Pengaturan hanya untuk Superadmin.');
 }
 
+// Bersihkan data contoh bawaan (penyewa/tagihan fiktif) secara otomatis — hanya saat superadmin membuka dashboard.
+// Setelah bersih, ini hanya menjalankan query cek ringan.
+if (($_SESSION['user_role'] ?? '') === 'superadmin' && empty($_SESSION['demo_cleanup_done'])) {
+    require_once 'includes/db.php';
+    require_once 'includes/demo_cleanup.php';
+    if ($pdo) {
+        try {
+            $jumlahDemo = demo_cleanup($pdo);
+            $_SESSION['demo_cleanup_done'] = true;
+            if ($jumlahDemo > 0) {
+                $_SESSION['flash'] = ['type' => 'info', 'message' => "{$jumlahDemo} penyewa contoh beserta tagihan fiktifnya telah dihapus. Data kini sesuai kondisi asli."];
+            }
+        } catch (Throwable $e) {
+            error_log('[demo_cleanup] ' . $e->getMessage());
+        }
+    }
+}
+
 $pageTitle = 'PT. Food Station — Dashboard';
 $assetBase = '';
 ?>
