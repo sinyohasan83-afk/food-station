@@ -1,8 +1,8 @@
 <?php
 /**
- * HALAMAN PERBAIKAN DATABASE SEKALI PAKAI — memasang kembali AUTO_INCREMENT.
- * Hanya bisa dijalankan oleh superadmin yang sedang login.
- * HAPUS file ini dari repo setelah perbaikan berhasil dijalankan di server.
+ * HALAMAN PERBAIKAN DATABASE — memasang kembali AUTO_INCREMENT.
+ * Perbaikan juga berjalan otomatis saat menyetujui pengajuan (lihat includes/db_repair.php);
+ * halaman ini untuk mengecek/menjalankannya secara manual. Hanya untuk superadmin.
  */
 if (session_status() === PHP_SESSION_NONE) session_start();
 
@@ -12,34 +12,12 @@ if (empty($_SESSION['logged_in']) || ($_SESSION['user_role'] ?? '') !== 'superad
 }
 
 require_once __DIR__ . '/includes/db.php';
+require_once __DIR__ . '/includes/db_repair.php';
 
 if (empty($_SESSION['fixdb_token'])) {
     $_SESSION['fixdb_token'] = bin2hex(random_bytes(16));
 }
 $token = $_SESSION['fixdb_token'];
-
-// tabel => [kolom relasi di tabel lain yang menunjuk ke id tabel ini]
-$tabel = [
-    'users'               => [['aktivitas_log','user_id'], ['kontrak','dibuat_oleh'], ['pembayaran','dicatat_oleh'],
-                              ['tagihan','dikirim_oleh'], ['booking_requests','processed_by'], ['pesan','admin_user_id']],
-    'tenant_accounts'     => [['penyewa','tenant_account_id'], ['booking_requests','tenant_account_id'], ['pesan','tenant_account_id']],
-    'units'               => [['kontrak','unit_id'], ['tagihan','unit_id'], ['booking_requests','unit_id']],
-    'penyewa'             => [['kontrak','penyewa_id'], ['tagihan','penyewa_id'], ['booking_requests','penyewa_id']],
-    'kontrak'             => [['tagihan','kontrak_id'], ['booking_requests','kontrak_id']],
-    'tagihan'             => [['pembayaran','tagihan_id']],
-    'pembayaran'          => [],
-    'aktivitas_log'       => [],
-    'pesan'               => [],
-    'booking_requests'    => [],
-    'rekening_perusahaan' => [],
-];
-
-function kolomInfo(PDO $pdo, string $t, string $c): ?array {
-    $s = $pdo->prepare("SELECT COLUMN_TYPE, EXTRA FROM information_schema.COLUMNS
-                        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?");
-    $s->execute([$t, $c]);
-    return $s->fetch() ?: null;
-}
 
 $hasil = [];
 $error = '';
@@ -47,46 +25,15 @@ $jalankan = $_SERVER['REQUEST_METHOD'] === 'POST' && hash_equals($token, $_POST[
 
 if ($pdo) {
     try {
-        if ($jalankan) $pdo->exec("SET FOREIGN_KEY_CHECKS = 0");
-
-        foreach ($tabel as $t => $anak) {
-            $info = kolomInfo($pdo, $t, 'id');
-            if (!$info) { $hasil[] = [$t, 'Tabel tidak ditemukan — dilewati', 'muted']; continue; }
-
-            $sudahAI = stripos($info['EXTRA'], 'auto_increment') !== false;
-            $adaNol  = (int)$pdo->query("SELECT COUNT(*) FROM `$t` WHERE id = 0")->fetchColumn() > 0;
-
-            if ($sudahAI && !$adaNol) { $hasil[] = [$t, 'Sudah benar (auto_increment)', 'ok']; continue; }
-            if (!$jalankan) {
-                $hasil[] = [$t, 'PERLU DIPERBAIKI' . ($adaNol ? ' — ada baris id 0' : ''), 'bad'];
-                continue;
-            }
-
-            $catatan = [];
-            if ($adaNol) {
-                $baru = (int)$pdo->query("SELECT COALESCE(MAX(id), 0) + 1 FROM `$t`")->fetchColumn();
-                $pdo->prepare("UPDATE `$t` SET id = ? WHERE id = 0")->execute([$baru]);
-                foreach ($anak as [$tAnak, $kAnak]) {
-                    if (!kolomInfo($pdo, $tAnak, $kAnak)) continue;
-                    $n = $pdo->prepare("UPDATE `$tAnak` SET `$kAnak` = ? WHERE `$kAnak` = 0");
-                    $n->execute([$baru]);
-                    if ($n->rowCount() > 0) $catatan[] = "$tAnak.$kAnak ({$n->rowCount()})";
-                }
-                $catatan[] = "baris id 0 dipindah ke id $baru";
-            }
-            $pdo->exec("ALTER TABLE `$t` MODIFY `id` {$info['COLUMN_TYPE']} NOT NULL AUTO_INCREMENT");
-            $hasil[] = [$t, 'DIPERBAIKI' . ($catatan ? ' — ' . implode(', ', $catatan) : ''), 'ok'];
-        }
-
-        if ($jalankan) $pdo->exec("SET FOREIGN_KEY_CHECKS = 1");
+        $hasil = db_repair_auto_increment($pdo, $jalankan);
     } catch (PDOException $e) {
-        try { $pdo->exec("SET FOREIGN_KEY_CHECKS = 1"); } catch (PDOException $e2) {}
         $error = $e->getMessage();
     }
 } else {
     $error = 'Koneksi database gagal.';
 }
 
+$kelas = ['ok' => 'ok', 'fixed' => 'ok', 'bad' => 'bad', 'missing' => 'muted'];
 $perluPerbaikan = count(array_filter($hasil, fn($h) => $h[2] === 'bad')) > 0;
 ?>
 <!DOCTYPE html>
@@ -116,8 +63,8 @@ $perluPerbaikan = count(array_filter($hasil, fn($h) => $h[2] === 'bad')) > 0;
   <?php if ($error): ?><div class="err">Gagal: <?= htmlspecialchars($error) ?></div><?php endif; ?>
 
   <table>
-    <?php foreach ($hasil as [$t, $ket, $cls]): ?>
-      <tr><td><?= htmlspecialchars($t) ?></td><td class="<?= $cls ?>"><?= htmlspecialchars($ket) ?></td></tr>
+    <?php foreach ($hasil as [$t, $ket, $st]): ?>
+      <tr><td><?= htmlspecialchars($t) ?></td><td class="<?= $kelas[$st] ?>"><?= htmlspecialchars($ket) ?></td></tr>
     <?php endforeach; ?>
   </table>
 

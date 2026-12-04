@@ -36,6 +36,17 @@ if (!$pdo) {
     flash_redirect($redirectTo, 'error', 'Koneksi database gagal.');
 }
 
+// Pastikan semua kolom id punya AUTO_INCREMENT sebelum menyimpan data baru.
+// Harus di luar transaksi karena ALTER TABLE memicu implicit commit.
+require_once 'includes/db_repair.php';
+try {
+    if (db_repair_needed($pdo)) {
+        db_repair_auto_increment($pdo, true);
+    }
+} catch (PDOException $e) {
+    error_log('[booking_approve] perbaikan AUTO_INCREMENT gagal: ' . $e->getMessage());
+}
+
 try {
     $pdo->beginTransaction();
 
