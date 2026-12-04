@@ -68,7 +68,7 @@ try {
         $insPenyewa->execute([$booking['tenant_account_id'], $booking['nama_pemohon'], $booking['telepon']]);
         $penyewaId = (int)$pdo->lastInsertId();
         if ($penyewaId <= 0) {
-            throw new RuntimeException('Tabel penyewa belum memiliki AUTO_INCREMENT. Jalankan migration_v7_fix_auto_increment.sql di phpMyAdmin.');
+            throw new RuntimeException('Tabel penyewa belum memiliki AUTO_INCREMENT. Buka halaman perbaiki_database.php (login superadmin) lalu klik Jalankan Perbaikan.');
         }
     }
     $kodePenyewa = 'PYW-' . str_pad($penyewaId, 4, '0', STR_PAD_LEFT);
@@ -81,7 +81,7 @@ try {
     $insKontrak->execute(['TMP-' . bin2hex(random_bytes(6)), $penyewaId, $booking['unit_id'], $tanggalMulai, $tanggalSelesai, $hargaSewa, $deposit, $catatan ?: null, $adminId]);
     $kontrakId = (int)$pdo->lastInsertId();
     if ($kontrakId <= 0) {
-        throw new RuntimeException('Tabel kontrak belum memiliki AUTO_INCREMENT. Jalankan migration_v7_fix_auto_increment.sql di phpMyAdmin.');
+        throw new RuntimeException('Tabel kontrak belum memiliki AUTO_INCREMENT. Buka halaman perbaiki_database.php (login superadmin) lalu klik Jalankan Perbaikan.');
     }
 
     // Nomor final; jika sudah dipakai (mis. setelah reset AUTO_INCREMENT), tambahkan akhiran -2, -3, dst.
