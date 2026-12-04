@@ -102,6 +102,31 @@ try {
     $pdo->prepare("UPDATE booking_requests SET status='Disetujui', penyewa_id=?, kontrak_id=?, processed_by=?, processed_at=NOW() WHERE id=?")
         ->execute([$penyewaId, $kontrakId, $adminId, $bookingId]);
 
+    // 4b) Tolak otomatis pengajuan lain yang masih "Menunggu" untuk unit yang sama,
+    //     karena unitnya sudah terisi. Tiap pemohon diberi tahu lewat pesan.
+    $unitInfo = $pdo->prepare("SELECT kode, nama FROM units WHERE id = ?");
+    $unitInfo->execute([$booking['unit_id']]);
+    $unit = $unitInfo->fetch() ?: ['kode' => '-', 'nama' => '-'];
+    $labelUnit = trim($unit['kode'] . ' (' . $unit['nama'] . ')');
+
+    $lainStmt = $pdo->prepare("SELECT id, tenant_account_id FROM booking_requests
+                               WHERE unit_id = ? AND status = 'Menunggu' AND id <> ? FOR UPDATE");
+    $lainStmt->execute([$booking['unit_id'], $bookingId]);
+    $pengajuanLain = $lainStmt->fetchAll();
+
+    $alasanOtomatis = "Unit {$labelUnit} sudah disewakan kepada pemohon lain.";
+    $tolakStmt = $pdo->prepare("UPDATE booking_requests SET status='Ditolak', alasan_tolak=?, processed_by=?, processed_at=NOW() WHERE id=?");
+    $pesanTolak = $pdo->prepare("INSERT INTO pesan (tenant_account_id, pengirim, admin_user_id, isi) VALUES (?, 'admin', ?, ?)");
+    foreach ($pengajuanLain as $lain) {
+        $tolakStmt->execute([$alasanOtomatis, $adminId, $lain['id']]);
+        $pesanTolak->execute([
+            $lain['tenant_account_id'], $adminId,
+            "Mohon maaf, pengajuan sewa Anda untuk unit {$labelUnit} belum dapat kami setujui karena unit tersebut sudah disewakan kepada pemohon lain. "
+            . "Silakan ajukan unit lain yang masih tersedia di katalog, atau hubungi kami jika ada pertanyaan."
+        ]);
+    }
+    $jumlahDitolak = count($pengajuanLain);
+
     // 5) Ambil rekening perusahaan aktif untuk dicantumkan di pesan
     $rekStmt = $pdo->query("SELECT nama_bank, nomor_rekening, atas_nama FROM rekening_perusahaan WHERE is_active = 1 ORDER BY urutan ASC");
     $rekening = $rekStmt->fetchAll();
@@ -126,7 +151,10 @@ try {
         ->execute([$adminId, "{$booking['nama_pemohon']} — kontrak baru dari persetujuan pengajuan sewa", $nomorKontrak]);
 
     $pdo->commit();
-    flash_redirect($redirectTo, 'success', "Pengajuan disetujui. Kontrak {$nomorKontrak} dibuat, penyewa masuk ke Data Penyewa dan unit kini berstatus Terisi.");
+    $infoTolak = $jumlahDitolak > 0
+        ? " {$jumlahDitolak} pengajuan lain untuk unit ini otomatis ditolak dan pemohonnya sudah diberi tahu."
+        : '';
+    flash_redirect($redirectTo, 'success', "Pengajuan disetujui. Kontrak {$nomorKontrak} dibuat, penyewa masuk ke Data Penyewa dan unit kini berstatus Terisi." . $infoTolak);
 } catch (PDOException | RuntimeException $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
     error_log('[booking_approve] booking #' . $bookingId . ': ' . $e->getMessage());
