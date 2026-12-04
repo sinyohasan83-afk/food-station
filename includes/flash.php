@@ -14,5 +14,5 @@ function flash_render(): void {
     $f = $_SESSION['flash'];
     unset($_SESSION['flash']);
     $type = in_array($f['type'], ['success', 'error', 'info', 'warn'], true) ? $f['type'] : 'success';
-    echo '<script>showToast(' . json_encode($f['message'], JSON_UNESCAPED_UNICODE) . ',' . json_encode($type) . ');</script>';
+    echo '<script>showToast(' . json_encode($f['message'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ',' . json_encode($type) . ');</script>';
 }

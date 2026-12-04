@@ -66,10 +66,19 @@ try {
     $insKontrak = $pdo->prepare("INSERT INTO kontrak
         (nomor, penyewa_id, unit_id, tanggal_mulai, tanggal_selesai, harga_sewa, deposit, status, catatan, dibuat_oleh)
         VALUES (?,?,?,?,?,?,?, 'Aktif', ?, ?)");
-    $insKontrak->execute(['TMP', $penyewaId, $booking['unit_id'], $tanggalMulai, $tanggalSelesai, $hargaSewa, $deposit, $catatan ?: null, $adminId]);
+    // Nomor sementara harus unik (kolom nomor UNIQUE) supaya tidak bentrok dengan sisa baris 'TMP'
+    $insKontrak->execute(['TMP-' . bin2hex(random_bytes(6)), $penyewaId, $booking['unit_id'], $tanggalMulai, $tanggalSelesai, $hargaSewa, $deposit, $catatan ?: null, $adminId]);
     $kontrakId = (int)$pdo->lastInsertId();
 
-    $nomorKontrak = sprintf('KTR/%s/%03d', date('Y'), $kontrakId);
+    // Nomor final; jika sudah dipakai (mis. setelah reset AUTO_INCREMENT), tambahkan akhiran -2, -3, dst.
+    $baseNomor = sprintf('KTR/%s/%03d', date('Y'), $kontrakId);
+    $nomorKontrak = $baseNomor;
+    $cekNomor = $pdo->prepare("SELECT COUNT(*) FROM kontrak WHERE nomor = ? AND id <> ?");
+    for ($i = 2; ; $i++) {
+        $cekNomor->execute([$nomorKontrak, $kontrakId]);
+        if ((int)$cekNomor->fetchColumn() === 0) break;
+        $nomorKontrak = $baseNomor . '-' . $i;
+    }
     $pdo->prepare("UPDATE kontrak SET nomor = ? WHERE id = ?")->execute([$nomorKontrak, $kontrakId]);
 
     // 3) Unit jadi Terisi
@@ -106,5 +115,8 @@ try {
     flash_redirect($redirectTo, 'success', "Pengajuan disetujui. Kontrak {$nomorKontrak} dibuat, penyewa diminta melengkapi datanya sendiri.");
 } catch (PDOException $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
-    flash_redirect($redirectTo, 'error', 'Terjadi kesalahan sistem saat memproses persetujuan.');
+    error_log('[booking_approve] booking #' . $bookingId . ': ' . $e->getMessage());
+    // Tampilkan detail singkat ke admin agar penyebabnya bisa ditelusuri
+    $detail = htmlspecialchars(substr($e->getMessage(), 0, 300), ENT_QUOTES, 'UTF-8');
+    flash_redirect($redirectTo, 'error', 'Terjadi kesalahan sistem saat memproses persetujuan. Detail: ' . $detail);
 }

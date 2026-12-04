@@ -123,7 +123,8 @@ function showToast(message, type = 'success') {
     <span>${message}</span>
   `;
   container.appendChild(toast);
-  setTimeout(() => toast.remove(), 3500);
+  // Pesan error ditampilkan lebih lama agar detailnya sempat dibaca
+  setTimeout(() => toast.remove(), type === 'error' ? 10000 : 3500);
 }
 
 /* ===== Animated Counters ===== */
