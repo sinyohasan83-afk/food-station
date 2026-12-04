@@ -1,9 +1,21 @@
 <?php
-require_once __DIR__ . '/../includes/data.php';
-$units   = $appData['units'];
-$kosongGudang = count(array_filter($units['gudang'], fn($u) => $u['status'] === 'Kosong'));
-$kosongToko   = count(array_filter($units['toko'],   fn($u) => $u['status'] === 'Kosong'));
-$kosongKantin = count(array_filter(array_merge($units['kantin_gudang'] ?? [], $units['kantin_toko'] ?? []), fn($u) => $u['status'] === 'Kosong'));
+require_once __DIR__ . '/../includes/db.php';
+
+// Unit tersedia (status Kosong) langsung dari database — sama dengan halaman login & sidebar
+$avail = [1 => 0, 2 => 0, 3 => 0]; // 1=Gudang, 2=Toko, 3=Kantin
+if ($pdo) {
+    try {
+        $q = $pdo->query("SELECT kategori_id, COUNT(*) AS jml FROM units WHERE status = 'Kosong' GROUP BY kategori_id");
+        foreach ($q->fetchAll() as $r) {
+            $avail[(int)$r['kategori_id']] = (int)$r['jml'];
+        }
+    } catch (PDOException $e) {
+        // biarkan 0 jika query gagal
+    }
+}
+$kosongGudang = $avail[1];
+$kosongToko   = $avail[2];
+$kosongKantin = $avail[3];
 $tenantNama   = $_SESSION['tenant_nama'] ?? 'Penyewa';
 ?>
 
