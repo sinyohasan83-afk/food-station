@@ -9,8 +9,15 @@ $tarif = array_fill_keys(TARIF_UTILITAS_KUNCI, 0);
 $dbError = false;
 
 if ($pdo) {
+    // Siapkan kolom & tarif awal bila migrasi tarif belum dijalankan (mis. di server live).
+    // Dipisah agar kegagalan di sini tidak menghalangi daftar penyewa tampil.
     try {
+        tarif_ensure_schema($pdo);
         $tarif = get_tarif_utilitas($pdo);
+    } catch (PDOException $e) {
+        error_log('[penyewa] tarif: ' . $e->getMessage());
+    }
+    try {
         $stmt = $pdo->query("
             SELECT p.*,
                    k.id AS kontrak_id, k.nomor AS kontrak_nomor, k.harga_sewa, k.tanggal_selesai, k.status AS status_kontrak,
@@ -449,75 +456,83 @@ function closeTagihanModal() {
 
 <!-- Modal Kirim Tagihan -->
 <div id="tagihanModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4" style="background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);">
-  <div class="glass-strong rounded-3xl p-8 w-full max-w-md fade-up">
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="text-lg font-extrabold text-white">Kirim Tagihan</h3>
-      <button type="button" onclick="closeTagihanModal()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/60 transition-all">✕</button>
+  <div class="glass-strong rounded-3xl p-6 w-full max-w-5xl fade-up overflow-y-auto" style="max-height:calc(100vh - 2rem);">
+    <div class="flex items-start justify-between gap-4 mb-5">
+      <div>
+        <h3 class="text-lg font-extrabold text-white">Kirim Tagihan</h3>
+        <p class="text-xs text-white/40 mt-0.5" id="tg_info">—</p>
+      </div>
+      <button type="button" onclick="closeTagihanModal()" class="w-8 h-8 flex-shrink-0 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/60 transition-all">✕</button>
     </div>
-    <p class="text-xs text-white/40 mb-5" id="tg_info">—</p>
 
-    <form method="POST" action="tagihan_kirim.php" class="space-y-4" onsubmit="return true;">
+    <?php $fmtRp = fn($n) => 'Rp ' . number_format($n, 0, ',', '.'); ?>
+    <form method="POST" action="tagihan_kirim.php" onsubmit="return true;">
       <input type="hidden" name="kontrak_id" id="tg_kontrak_id" value=""/>
 
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Periode Bulan</label>
-          <select name="periode_bulan" id="tg_periode_bulan" class="login-input" style="font-size:13px">
-            <?php foreach (['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'] as $i => $bln): ?>
-              <option value="<?= $i+1 ?>"><?= $bln ?></option>
-            <?php endforeach; ?>
-          </select>
+      <!-- Baris 1: Periode & Sewa | Listrik | Air -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Periode Bulan</label>
+              <select name="periode_bulan" id="tg_periode_bulan" class="login-input" style="font-size:13px">
+                <?php foreach (['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'] as $i => $bln): ?>
+                  <option value="<?= $i+1 ?>"><?= $bln ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Tahun</label>
+              <input type="number" name="periode_tahun" id="tg_periode_tahun" class="login-input" style="font-size:13px"/>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Sewa Properti (Rp)</label>
+            <input type="text" name="biaya_sewa" id="tg_biaya_sewa" oninput="recalcGrandTotal()" required class="login-input" style="font-size:13px"/>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Jatuh Tempo</label>
+            <input type="date" name="tanggal_jatuh_tempo" id="tg_jatuh_tempo" required class="login-input" style="font-size:13px"/>
+          </div>
         </div>
-        <div>
-          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Tahun</label>
-          <input type="number" name="periode_tahun" id="tg_periode_tahun" class="login-input" style="font-size:13px"/>
-        </div>
-      </div>
 
-      <div>
-        <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Sewa Properti (Rp)</label>
-        <input type="text" name="biaya_sewa" id="tg_biaya_sewa" oninput="recalcGrandTotal()" required class="login-input" style="font-size:13px"/>
-      </div>
-      <?php $fmtRp = fn($n) => 'Rp ' . number_format($n, 0, ',', '.'); ?>
-      <div class="grid grid-cols-2 gap-4">
-        <div>
+        <div class="glass rounded-2xl p-4">
           <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Pemakaian Listrik (kWh)</label>
           <input type="number" name="pemakaian_listrik_kwh" id="tg_pemakaian_listrik" step="0.01" min="0" placeholder="0" oninput="recalcGrandTotal()" class="login-input" style="font-size:13px"/>
-          <p class="text-[10px] text-white/30 mt-1">Tarif <?= $fmtRp($tarif['tarif_listrik_kwh']) ?>/kWh · beban <?= $fmtRp($tarif['beban_listrik']) ?></p>
-          <p class="text-[10px] text-white/50 mt-0.5" id="tg_rincian_listrik">Tidak ada pemakaian = Rp 0</p>
+          <p class="text-[10px] text-white/30 mt-2">Tarif <?= $fmtRp($tarif['tarif_listrik_kwh']) ?>/kWh · beban <?= $fmtRp($tarif['beban_listrik']) ?></p>
+          <p class="text-xs font-semibold text-white/60 mt-1" id="tg_rincian_listrik">Tidak ada pemakaian = Rp 0</p>
           <?php if ($tarif['tarif_listrik_kwh'] <= 0): ?>
-            <p class="text-[10px] font-bold text-amber-400 mt-1">⚠ Tarif belum diatur, hubungi Superadmin.</p>
+            <p class="text-[10px] font-bold text-amber-400 mt-2">⚠ Tarif belum diatur, hubungi Superadmin.</p>
           <?php endif; ?>
         </div>
-        <div>
+
+        <div class="glass rounded-2xl p-4">
           <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Pemakaian Air (m³)</label>
           <input type="number" name="pemakaian_air_m3" id="tg_pemakaian_air" step="0.01" min="0" placeholder="0" oninput="recalcGrandTotal()" class="login-input" style="font-size:13px"/>
-          <p class="text-[10px] text-white/30 mt-1">Tarif <?= $fmtRp($tarif['tarif_air_m3']) ?>/m³ · beban <?= $fmtRp($tarif['beban_air']) ?></p>
-          <p class="text-[10px] text-white/50 mt-0.5" id="tg_rincian_air">Tidak ada pemakaian = Rp 0</p>
+          <p class="text-[10px] text-white/30 mt-2">Tarif <?= $fmtRp($tarif['tarif_air_m3']) ?>/m³ · beban <?= $fmtRp($tarif['beban_air']) ?></p>
+          <p class="text-xs font-semibold text-white/60 mt-1" id="tg_rincian_air">Tidak ada pemakaian = Rp 0</p>
           <?php if ($tarif['tarif_air_m3'] <= 0): ?>
-            <p class="text-[10px] font-bold text-amber-400 mt-1">⚠ Tarif belum diatur, hubungi Superadmin.</p>
+            <p class="text-[10px] font-bold text-amber-400 mt-2">⚠ Tarif belum diatur, hubungi Superadmin.</p>
           <?php endif; ?>
         </div>
       </div>
 
-      <div>
-        <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Jatuh Tempo</label>
-        <input type="date" name="tanggal_jatuh_tempo" id="tg_jatuh_tempo" required class="login-input" style="font-size:13px"/>
-      </div>
-
-      <div>
-        <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Catatan (opsional)</label>
-        <textarea name="catatan" id="tg_catatan" rows="2" class="login-input resize-none" style="height:auto;font-size:13px"></textarea>
-      </div>
-
-      <div class="glass rounded-2xl p-4 flex items-center justify-between">
-        <span class="text-xs font-bold text-white/50 uppercase tracking-widest">Grand Total</span>
-        <span class="text-xl font-black text-amber-400" id="tg_grand_total">Rp 0</span>
-      </div>
-
-      <div class="flex gap-3 pt-2">
-        <button type="button" onclick="closeTagihanModal()" class="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-sm py-3 rounded-xl transition-all">Batal</button>
-        <button type="submit" class="flex-1 login-btn py-3" style="background:linear-gradient(135deg,#d97706,#f59e0b);font-size:12px;">Kirim Tagihan</button>
+      <!-- Baris 2: Catatan | Grand Total & Tombol -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-5">
+        <div class="md:col-span-2">
+          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Catatan (opsional)</label>
+          <textarea name="catatan" id="tg_catatan" rows="3" class="login-input resize-none" style="height:auto;font-size:13px"></textarea>
+        </div>
+        <div class="flex flex-col justify-end gap-3">
+          <div class="glass rounded-2xl p-4 flex items-center justify-between">
+            <span class="text-xs font-bold text-white/50 uppercase tracking-widest">Grand Total</span>
+            <span class="text-xl font-black text-amber-400" id="tg_grand_total">Rp 0</span>
+          </div>
+          <div class="flex gap-3">
+            <button type="button" onclick="closeTagihanModal()" class="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-sm py-3 rounded-xl transition-all">Batal</button>
+            <button type="submit" class="flex-1 login-btn py-3" style="background:linear-gradient(135deg,#d97706,#f59e0b);font-size:12px;">Kirim Tagihan</button>
+          </div>
+        </div>
       </div>
     </form>
   </div>
