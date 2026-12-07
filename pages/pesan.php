@@ -1,8 +1,10 @@
 <?php
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/meter.php';
 
 $threads = [];
 $messages = [];
+$meterUnits = [];
 $activeTenant = null;
 $tenantId = (int)($_GET['tenant_id'] ?? 0);
 $dbError = false;
@@ -37,6 +39,7 @@ if ($pdo) {
                 ");
                 $msgStmt->execute([$tenantId]);
                 $messages = $msgStmt->fetchAll();
+                try { $meterUnits = meter_unit_untuk_pesan($pdo, $messages); } catch (PDOException $e) { $meterUnits = []; }
             }
         }
     } catch (PDOException $e) {
@@ -121,7 +124,9 @@ if ($pdo) {
             <div class="<?= $isAdmin ? 'bg-emerald-600/20 border-emerald-500/25' : 'bg-white/8 border-white/10' ?> border rounded-2xl px-4 py-2.5 max-w-[75%]">
               <p class="text-[10px] font-bold <?= $isAdmin ? 'text-emerald-400' : 'text-white/40' ?> mb-0.5 uppercase tracking-widest"><?= htmlspecialchars($senderLabel) ?></p>
               <p class="text-sm text-white/90 whitespace-pre-wrap"><?= htmlspecialchars($m['isi']) ?></p>
-              <?php if ($m['lampiran']): ?>
+              <?php if ($m['lampiran'] && str_starts_with($m['lampiran'], 'meter:')): ?>
+            <?= meter_render_lampiran($meterUnits, $m['lampiran']) ?>
+          <?php elseif ($m['lampiran']): ?>
                 <?php if (in_array($ext, ['jpg','jpeg','png','webp'])): ?>
                   <a href="<?= htmlspecialchars($m['lampiran']) ?>" target="_blank" class="block mt-2">
                     <img src="<?= htmlspecialchars($m['lampiran']) ?>" alt="Lampiran" class="rounded-xl max-h-48 border border-white/10"/>
@@ -154,3 +159,6 @@ if ($pdo) {
     <?php endif; ?>
   </div>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="assets/js/meter-qr.js?v=<?= filemtime(__DIR__ . '/../assets/js/meter-qr.js') ?>"></script>

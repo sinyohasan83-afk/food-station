@@ -537,3 +537,53 @@ function closeTagihanModal() {
     </form>
   </div>
 </div>
+
+<?php
+// Dibuka dari halaman Scan Meteran (?tagih=<kontrak_id>&bulan=&tahun=): buka form Kirim Tagihan
+// otomatis dengan pemakaian listrik/air dari angka meteran yang sudah dicatat.
+$tagihKontrak = (int)($_GET['tagih'] ?? 0);
+if ($tagihKontrak > 0 && $pdo):
+    require_once __DIR__ . '/../includes/meter.php';
+    $tagihBulan = (int)($_GET['bulan'] ?? date('n'));
+    $tagihTahun = (int)($_GET['tahun'] ?? date('Y'));
+    if ($tagihBulan < 1 || $tagihBulan > 12 || $tagihTahun < 2000 || $tagihTahun > 2100) {
+        $tagihBulan = (int)date('n'); $tagihTahun = (int)date('Y');
+    }
+    $tagihRow = null;
+    foreach ($rows as $r) {
+        if ((int)($r['kontrak_id'] ?? 0) === $tagihKontrak) { $tagihRow = $r; break; }
+    }
+    $prefill = ['listrik' => '', 'air' => ''];
+    if ($tagihRow) {
+        try {
+            meter_ensure_schema($pdo);
+            $u = $pdo->prepare("SELECT unit_id FROM kontrak WHERE id = ?");
+            $u->execute([$tagihKontrak]);
+            $bacaan = meter_bacaan_periode($pdo, (int)$u->fetchColumn(), $tagihBulan, $tagihTahun);
+            foreach (['listrik', 'air'] as $j) {
+                if ($bacaan[$j] && $bacaan[$j]['pemakaian'] !== null) $prefill[$j] = (string)(float)$bacaan[$j]['pemakaian'];
+            }
+        } catch (PDOException $e) {
+            error_log('[penyewa] prefill meter: ' . $e->getMessage());
+        }
+    }
+?>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  <?php if ($tagihRow): ?>
+    openTagihanModal(<?= json_encode([
+      'kontrak_id' => $tagihRow['kontrak_id'], 'nama' => $tagihRow['nama'], 'kode_unit' => $tagihRow['kode_unit'],
+      'nama_unit' => $tagihRow['nama_unit'], 'kategori' => $tagihRow['kategori'], 'harga_sewa' => $tagihRow['harga_sewa'],
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>);
+    document.getElementById('tg_periode_bulan').value = <?= $tagihBulan ?>;
+    document.getElementById('tg_periode_tahun').value = <?= $tagihTahun ?>;
+    document.getElementById('tg_pemakaian_listrik').value = <?= json_encode($prefill['listrik']) ?>;
+    document.getElementById('tg_pemakaian_air').value = <?= json_encode($prefill['air']) ?>;
+    recalcGrandTotal();
+    showToast('Pemakaian dari hasil scan meteran sudah terisi. Periksa lalu klik Kirim Tagihan.', 'info');
+  <?php else: ?>
+    showToast('Kontrak aktif untuk tagihan ini tidak ditemukan.', 'error');
+  <?php endif; ?>
+});
+</script>
+<?php endif; ?>

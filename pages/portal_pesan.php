@@ -1,8 +1,10 @@
 <?php
 require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/meter.php';
 
 $tenantId = (int)($_SESSION['tenant_id'] ?? 0);
 $messages = [];
+$meterUnits = [];
 $rekening = [];
 $dbError = false;
 
@@ -20,6 +22,7 @@ if ($pdo) {
         ");
         $stmt->execute([$tenantId]);
         $messages = $stmt->fetchAll();
+        try { $meterUnits = meter_unit_untuk_pesan($pdo, $messages); } catch (PDOException $e) { $meterUnits = []; }
 
         $rekening = $pdo->query("SELECT * FROM rekening_perusahaan WHERE is_active = 1 ORDER BY urutan ASC")->fetchAll();
     } catch (PDOException $e) {
@@ -111,7 +114,9 @@ if ($pdo) {
             <p class="text-[10px] font-bold text-emerald-400 mb-0.5 uppercase tracking-widest"><?= htmlspecialchars($m['admin_nama'] ?? 'Admin') ?></p>
           <?php endif; ?>
           <p class="text-sm text-white/90 whitespace-pre-wrap"><?= htmlspecialchars($m['isi']) ?></p>
-          <?php if ($m['lampiran']): ?>
+          <?php if ($m['lampiran'] && str_starts_with($m['lampiran'], 'meter:')): ?>
+            <?= meter_render_lampiran($meterUnits, $m['lampiran']) ?>
+          <?php elseif ($m['lampiran']): ?>
             <?php if (in_array($ext, ['jpg','jpeg','png','webp'])): ?>
               <a href="<?= htmlspecialchars($m['lampiran']) ?>" target="_blank" class="block mt-2">
                 <img src="<?= htmlspecialchars($m['lampiran']) ?>" alt="Bukti pembayaran" class="rounded-xl max-h-48 border border-white/10"/>
@@ -185,3 +190,6 @@ function copyNorek() {
   });
 }
 </script>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="assets/js/meter-qr.js?v=<?= filemtime(__DIR__ . '/../assets/js/meter-qr.js') ?>"></script>

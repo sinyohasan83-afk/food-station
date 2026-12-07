@@ -6,10 +6,13 @@ if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
 }
 
 require_once 'includes/db.php';
+require_once 'includes/meter.php';
+require_once 'includes/flash.php';
 
 $id = (int)($_GET['id'] ?? 0);
 $penyewa = null;
 $kontrakList = [];
+$meterUnits = [];
 
 if ($pdo && $id > 0) {
     try {
@@ -31,6 +34,27 @@ if ($pdo && $id > 0) {
         }
     } catch (PDOException $e) {
         $penyewa = null;
+    }
+
+    // QR meteran untuk unit yang sedang disewa (kontrak Aktif)
+    if ($penyewa) {
+        try {
+            meter_ensure_schema($pdo);
+            foreach ($kontrakList as $k) {
+                if ($k['status'] !== 'Aktif') continue;
+                meter_pastikan_id($pdo, (int)$k['unit_id']);
+            }
+            $mStmt = $pdo->prepare("
+                SELECT u.id, u.kode, u.nama, u.meter_listrik_id, u.meter_air_id
+                FROM kontrak k JOIN units u ON u.id = k.unit_id
+                WHERE k.penyewa_id = ? AND k.status = 'Aktif'
+                ORDER BY u.kode
+            ");
+            $mStmt->execute([$id]);
+            $meterUnits = $mStmt->fetchAll();
+        } catch (PDOException $e) {
+            error_log('[penyewa_detail] meteran: ' . $e->getMessage());
+        }
     }
 }
 
@@ -80,7 +104,16 @@ $isLengkap = !empty($penyewa['nik_nib']) && !empty($penyewa['alamat']);
     .print-controls { position: fixed; top: 16px; right: 16px; display: flex; gap: 8px; z-index: 999; }
     .btn-print  { background: #1e3a5f; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .btn-close  { background: #ef4444; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    @media print { .print-controls { display: none; } body { background: #fff; } .page { box-shadow: none; margin: 0; } }
+    .meter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+    .meter-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; text-align: center; }
+    .meter-card .ttl { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #1e3a5f; margin-bottom: 8px; }
+    .meter-unit-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 10px; }
+    .meter-unit-head p { font-size: 12px; font-weight: 700; }
+    .meter-qr-btn { display: block; width: 100%; margin-top: 8px; padding: 7px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; }
+    .btn-kirim-qr { background: #4f46e5; color: #fff; border: none; padding: 7px 12px; border-radius: 8px; font-size: 10px; font-weight: 700; cursor: pointer; }
+    .flash { margin: 16px 32px 0; padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+    .flash-success { background: #d1fae5; color: #065f46; } .flash-error { background: #fee2e2; color: #991b1b; } .flash-info { background: #e0e7ff; color: #3730a3; }
+    @media print { .print-controls, .meter-qr-btn, .btn-kirim-qr, .flash { display: none !important; } body { background: #fff; } .page { box-shadow: none; margin: 0; } }
   </style>
 </head>
 <body>
@@ -91,6 +124,9 @@ $isLengkap = !empty($penyewa['nik_nib']) && !empty($penyewa['alamat']);
 </div>
 
 <div class="page">
+  <?php if (!empty($_SESSION['flash'])): $f = $_SESSION['flash']; unset($_SESSION['flash']); ?>
+    <div class="flash flash-<?= in_array($f['type'], ['success','error','info'], true) ? $f['type'] : 'info' ?>"><?= htmlspecialchars($f['message']) ?></div>
+  <?php endif; ?>
   <div class="cv-header">
     <div class="cv-avatar"><?= strtoupper(substr($penyewa['nama'], 0, 1)) ?></div>
     <div>
@@ -129,6 +165,32 @@ $isLengkap = !empty($penyewa['nik_nib']) && !empty($penyewa['alamat']);
     </div>
 
     <div class="section">
+      <h3>QR Meteran Listrik &amp; Air</h3>
+      <?php if (empty($meterUnits)): ?>
+        <p style="color:#999;font-size:11px;">Belum ada unit aktif — QR meteran muncul setelah penyewa memiliki kontrak aktif.</p>
+      <?php else: foreach ($meterUnits as $mu): $labelUnit = $mu['kode'] . ' – ' . $mu['nama']; ?>
+        <div class="meter-unit-head">
+          <p>Unit <?= htmlspecialchars($labelUnit) ?></p>
+          <?php if (!empty($penyewa['tenant_account_id'])): ?>
+            <form method="POST" action="meter_kirim_qr.php" onsubmit="return confirm('Kirim QR meteran unit <?= htmlspecialchars(addslashes($mu['kode'])) ?> ke inbox penyewa?');">
+              <input type="hidden" name="penyewa_id" value="<?= (int)$penyewa['id'] ?>"/>
+              <input type="hidden" name="unit_id" value="<?= (int)$mu['id'] ?>"/>
+              <button type="submit" class="btn-kirim-qr">Kirim QR ke Inbox Penyewa</button>
+            </form>
+          <?php endif; ?>
+        </div>
+        <div class="meter-grid" style="margin-bottom:14px;">
+          <?php foreach ([['Meteran Listrik', $mu['meter_listrik_id']], ['Meteran Air', $mu['meter_air_id']]] as [$judul, $kode]): ?>
+            <div class="meter-card">
+              <p class="ttl"><?= $judul ?></p>
+              <div class="meter-qr" data-lebar="170" data-kode="<?= htmlspecialchars($kode) ?>" data-judul="<?= $judul ?>" data-unit="<?= htmlspecialchars($labelUnit) ?>"></div>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endforeach; endif; ?>
+    </div>
+
+    <div class="section">
       <h3>Riwayat Kontrak</h3>
       <?php if (empty($kontrakList)): ?>
         <p style="color:#999;font-size:11px;">Belum ada kontrak untuk penyewa ini.</p>
@@ -154,5 +216,7 @@ $isLengkap = !empty($penyewa['nik_nib']) && !empty($penyewa['alamat']);
     </div>
   </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="assets/js/meter-qr.js?v=<?= filemtime(__DIR__ . '/assets/js/meter-qr.js') ?>"></script>
 </body>
 </html>

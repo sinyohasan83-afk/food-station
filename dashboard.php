@@ -6,7 +6,7 @@ if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
 }
 
 $page = $_GET['page'] ?? 'home';
-$validPages = ['home','gudang','toko','kantin_gudang','kantin_toko','penyewa','tagihan','pengajuan','pesan','rekening','pengaturan','profil'];
+$validPages = ['home','gudang','toko','kantin_gudang','kantin_toko','penyewa','tagihan','pengajuan','pesan','rekening','pengaturan','profil','scan_meter'];
 if (!in_array($page, $validPages)) $page = 'home';
 
 // Menu Pengaturan khusus Superadmin — cek sebelum ada output apa pun supaya redirect berfungsi
@@ -69,6 +69,7 @@ $assetBase = '';
         case 'rekening':      include 'pages/rekening.php'; break;
         case 'pengaturan':    include 'pages/pengaturan.php'; break;
         case 'profil':        include 'pages/profil.php';    break;
+        case 'scan_meter':    include 'pages/scan_meter.php'; break;
       }
       ?>
     </div>

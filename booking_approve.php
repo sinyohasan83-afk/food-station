@@ -47,6 +47,16 @@ try {
     error_log('[booking_approve] perbaikan AUTO_INCREMENT gagal: ' . $e->getMessage());
 }
 
+// Struktur meteran (ID per unit + tabel bacaan) — juga di luar transaksi
+require_once 'includes/meter.php';
+$meterSiap = true;
+try {
+    meter_ensure_schema($pdo);
+} catch (PDOException $e) {
+    $meterSiap = false;
+    error_log('[booking_approve] skema meteran: ' . $e->getMessage());
+}
+
 try {
     $pdo->beginTransaction();
 
@@ -156,6 +166,11 @@ try {
 
     $pdo->prepare("INSERT INTO pesan (tenant_account_id, pengirim, admin_user_id, isi) VALUES (?, 'admin', ?, ?)")
         ->execute([$booking['tenant_account_id'], $adminId, $pesanIsi]);
+
+    // 6b) Kirim ID + QR meteran listrik & air unit ini ke inbox penyewa
+    if ($meterSiap) {
+        meter_kirim_ke_inbox($pdo, (int)$booking['unit_id'], (int)$booking['tenant_account_id'], $adminId);
+    }
 
     // 7) Log aktivitas
     $pdo->prepare("INSERT INTO aktivitas_log (user_id, tipe, judul, keterangan, referensi) VALUES (?, 'kontrak_baru', 'Kontrak Sewa Baru', ?, ?)")

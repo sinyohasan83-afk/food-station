@@ -112,6 +112,13 @@ if ($pdo) {
     <span>Data Penyewa</span>
   </a>
 
+  <a href="dashboard.php?page=scan_meter" class="sidebar-link <?= $currentPage === 'scan_meter' ? 'active' : '' ?>">
+    <span class="sidebar-icon bg-lime-500/20 text-lime-400">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM14 14h2v2h-2z"/></svg>
+    </span>
+    <span>Scan Meteran</span>
+  </a>
+
   <a href="dashboard.php?page=rekening" class="sidebar-link <?= $currentPage === 'rekening' ? 'active' : '' ?>">
     <span class="sidebar-icon bg-cyan-500/20 text-cyan-400">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
