@@ -1,13 +1,16 @@
 <?php
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/flash.php';
+require_once __DIR__ . '/../includes/tarif.php';
 
 $today = date('Y-m-d');
 $rows  = [];
+$tarif = array_fill_keys(TARIF_UTILITAS_KUNCI, 0);
 $dbError = false;
 
 if ($pdo) {
     try {
+        $tarif = get_tarif_utilitas($pdo);
         $stmt = $pdo->query("
             SELECT p.*,
                    k.id AS kontrak_id, k.nomor AS kontrak_nomor, k.harga_sewa, k.tanggal_selesai, k.status AS status_kontrak,
@@ -375,18 +378,57 @@ function closePenyewaModal() {
 function formatRupiah(n) {
   return 'Rp ' + (n || 0).toLocaleString('id-ID');
 }
+// Tarif utilitas yang berlaku (dari tabel pengaturan). Server menghitung ulang saat menyimpan.
+const TARIF = <?= json_encode($tarif) ?>;
+
+// Pemakaian → seperseratus satuan (sama dengan parse_pemakaian() di includes/tarif.php).
+// null = tidak valid, 0 = kosong/nol.
+function parsePemakaian(str) {
+  const v = String(str || '').trim().replace(',', '.');
+  if (v === '') return 0;
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(v)) return null;
+  const [bulat, desimal = ''] = v.split('.');
+  return parseInt(bulat, 10) * 100 + parseInt((desimal + '00').slice(0, 2), 10);
+}
+// Rumus sama dengan hitung_biaya_utilitas(): pemakaian × tarif + beban (beban hanya jika pemakaian > 0)
+function hitungBiaya(pemakaianSeratus, tarif, beban) {
+  if (!pemakaianSeratus || pemakaianSeratus <= 0) return 0;
+  return Math.round(pemakaianSeratus * tarif / 100) + beban;
+}
+function formatPemakaian(pemakaianSeratus) {
+  return (pemakaianSeratus / 100).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+}
+function rincianUtilitas(elId, pemakaian, satuan, tarif, beban) {
+  const el = document.getElementById(elId);
+  el.classList.remove('text-red-400');
+  if (pemakaian === null) {
+    el.classList.add('text-red-400');
+    el.textContent = 'Isi angka ≥ 0, maksimal 2 desimal.';
+    return 0;
+  }
+  const biaya = hitungBiaya(pemakaian, tarif, beban);
+  if (pemakaian <= 0) {
+    el.textContent = 'Tidak ada pemakaian = Rp 0';
+  } else {
+    el.textContent = formatPemakaian(pemakaian) + ' ' + satuan + ' × ' + formatRupiah(tarif)
+      + ' + beban ' + formatRupiah(beban) + ' = ' + formatRupiah(biaya);
+  }
+  return biaya;
+}
 function recalcGrandTotal() {
   const sewa    = parseInt(document.getElementById('tg_biaya_sewa').value.replace(/\D/g,'')) || 0;
-  const listrik = parseInt(document.getElementById('tg_biaya_listrik').value.replace(/\D/g,'')) || 0;
-  const air     = parseInt(document.getElementById('tg_biaya_air').value.replace(/\D/g,'')) || 0;
+  const pListrik = parsePemakaian(document.getElementById('tg_pemakaian_listrik').value);
+  const pAir     = parsePemakaian(document.getElementById('tg_pemakaian_air').value);
+  const listrik = rincianUtilitas('tg_rincian_listrik', pListrik, 'kWh', TARIF.tarif_listrik_kwh, TARIF.beban_listrik);
+  const air     = rincianUtilitas('tg_rincian_air', pAir, 'm³', TARIF.tarif_air_m3, TARIF.beban_air);
   document.getElementById('tg_grand_total').textContent = formatRupiah(sewa + listrik + air);
 }
 function openTagihanModal(data) {
   document.getElementById('tg_kontrak_id').value = data.kontrak_id;
   document.getElementById('tg_info').textContent = data.nama + ' — ' + data.kode_unit + ' – ' + data.nama_unit + ' (' + data.kategori + ')';
   document.getElementById('tg_biaya_sewa').value = data.harga_sewa;
-  document.getElementById('tg_biaya_listrik').value = 0;
-  document.getElementById('tg_biaya_air').value = 0;
+  document.getElementById('tg_pemakaian_listrik').value = '';
+  document.getElementById('tg_pemakaian_air').value = '';
   document.getElementById('tg_catatan').value = '';
   const now = new Date();
   document.getElementById('tg_periode_bulan').value = now.getMonth() + 1;
@@ -436,14 +478,25 @@ function closeTagihanModal() {
         <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Sewa Properti (Rp)</label>
         <input type="text" name="biaya_sewa" id="tg_biaya_sewa" oninput="recalcGrandTotal()" required class="login-input" style="font-size:13px"/>
       </div>
+      <?php $fmtRp = fn($n) => 'Rp ' . number_format($n, 0, ',', '.'); ?>
       <div class="grid grid-cols-2 gap-4">
         <div>
-          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Listrik (Rp)</label>
-          <input type="text" name="biaya_listrik" id="tg_biaya_listrik" oninput="recalcGrandTotal()" class="login-input" style="font-size:13px"/>
+          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Pemakaian Listrik (kWh)</label>
+          <input type="number" name="pemakaian_listrik_kwh" id="tg_pemakaian_listrik" step="0.01" min="0" placeholder="0" oninput="recalcGrandTotal()" class="login-input" style="font-size:13px"/>
+          <p class="text-[10px] text-white/30 mt-1">Tarif <?= $fmtRp($tarif['tarif_listrik_kwh']) ?>/kWh · beban <?= $fmtRp($tarif['beban_listrik']) ?></p>
+          <p class="text-[10px] text-white/50 mt-0.5" id="tg_rincian_listrik">Tidak ada pemakaian = Rp 0</p>
+          <?php if ($tarif['tarif_listrik_kwh'] <= 0): ?>
+            <p class="text-[10px] font-bold text-amber-400 mt-1">⚠ Tarif belum diatur, hubungi Superadmin.</p>
+          <?php endif; ?>
         </div>
         <div>
-          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Air (Rp)</label>
-          <input type="text" name="biaya_air" id="tg_biaya_air" oninput="recalcGrandTotal()" class="login-input" style="font-size:13px"/>
+          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Pemakaian Air (m³)</label>
+          <input type="number" name="pemakaian_air_m3" id="tg_pemakaian_air" step="0.01" min="0" placeholder="0" oninput="recalcGrandTotal()" class="login-input" style="font-size:13px"/>
+          <p class="text-[10px] text-white/30 mt-1">Tarif <?= $fmtRp($tarif['tarif_air_m3']) ?>/m³ · beban <?= $fmtRp($tarif['beban_air']) ?></p>
+          <p class="text-[10px] text-white/50 mt-0.5" id="tg_rincian_air">Tidak ada pemakaian = Rp 0</p>
+          <?php if ($tarif['tarif_air_m3'] <= 0): ?>
+            <p class="text-[10px] font-bold text-amber-400 mt-1">⚠ Tarif belum diatur, hubungi Superadmin.</p>
+          <?php endif; ?>
         </div>
       </div>
 

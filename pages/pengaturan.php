@@ -1,14 +1,19 @@
 <?php
 require_once __DIR__ . '/../includes/db.php';
 
+require_once __DIR__ . '/../includes/tarif.php';
+
 $adminUsers = [];
 $tenantAccounts = [];
+$tarif = array_fill_keys(TARIF_UTILITAS_KUNCI, 0);
 $dbError = false;
 
 if ($pdo) {
     try {
         $adminUsers = $pdo->query("SELECT * FROM users ORDER BY id ASC")->fetchAll();
         $tenantAccounts = $pdo->query("SELECT * FROM tenant_accounts ORDER BY id ASC")->fetchAll();
+        tarif_ensure_schema($pdo);
+        $tarif = get_tarif_utilitas($pdo);
     } catch (PDOException $e) {
         $dbError = true;
     }
@@ -35,6 +40,40 @@ $myUserId = (int)($_SESSION['user_id'] ?? 0);
     Koneksi database gagal. Pastikan MySQL aktif di XAMPP.
   </div>
 <?php endif; ?>
+
+<!-- ===================== Tarif Utilitas ===================== -->
+<div class="mb-10">
+  <div class="flex items-center justify-between mb-4">
+    <p class="text-[10px] font-black uppercase tracking-widest text-white/30">Tarif Utilitas</p>
+  </div>
+  <div class="glass rounded-3xl p-6">
+    <p class="text-xs text-white/40 mb-5">Dipakai untuk menghitung biaya listrik &amp; air otomatis saat admin mengirim tagihan. Perubahan hanya berlaku untuk tagihan baru — tagihan yang sudah dikirim tetap memakai tarif saat itu.</p>
+    <form method="POST" action="pengaturan_tarif_save.php" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Tarif Listrik per kWh (Rp)</label>
+          <input type="number" name="tarif_listrik_kwh" min="0" step="1" required value="<?= (int)$tarif['tarif_listrik_kwh'] ?>" class="login-input" style="font-size:13px"/>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Biaya Beban Listrik per Bulan (Rp)</label>
+          <input type="number" name="beban_listrik" min="0" step="1" required value="<?= (int)$tarif['beban_listrik'] ?>" class="login-input" style="font-size:13px"/>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Tarif Air per m³ (Rp)</label>
+          <input type="number" name="tarif_air_m3" min="0" step="1" required value="<?= (int)$tarif['tarif_air_m3'] ?>" class="login-input" style="font-size:13px"/>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Biaya Beban Air per Bulan (Rp)</label>
+          <input type="number" name="beban_air" min="0" step="1" required value="<?= (int)$tarif['beban_air'] ?>" class="login-input" style="font-size:13px"/>
+        </div>
+      </div>
+      <p class="text-[10px] text-white/30">Biaya beban hanya dikenakan jika pemakaian bulan itu lebih dari 0.</p>
+      <div class="flex justify-end">
+        <button type="submit" class="login-btn px-6 py-2.5" style="font-size:12px;width:auto;">Simpan Tarif</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <!-- ===================== Akun Admin / Staff ===================== -->
 <div class="mb-10">

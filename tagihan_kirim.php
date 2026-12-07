@@ -15,26 +15,53 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 require_once 'includes/db.php';
+require_once 'includes/tarif.php';
 
 $kontrakId    = (int)($_POST['kontrak_id'] ?? 0);
 $periodeBulan = (int)($_POST['periode_bulan'] ?? 0);
 $periodeTahun = (int)($_POST['periode_tahun'] ?? 0);
 $biayaSewa    = (int)preg_replace('/\D/', '', $_POST['biaya_sewa'] ?? '0');
-$biayaListrik = (int)preg_replace('/\D/', '', $_POST['biaya_listrik'] ?? '0');
-$biayaAir     = (int)preg_replace('/\D/', '', $_POST['biaya_air'] ?? '0');
 $jatuhTempo   = trim($_POST['tanggal_jatuh_tempo'] ?? '');
 $catatan      = trim($_POST['catatan'] ?? '');
 $adminId      = (int)$_SESSION['user_id'];
 
+// Pemakaian dalam seperseratus satuan (kWh×100 / m³×100); null = input tidak valid
+$pakaiListrik = parse_pemakaian($_POST['pemakaian_listrik_kwh'] ?? '');
+$pakaiAir     = parse_pemakaian($_POST['pemakaian_air_m3'] ?? '');
+
 if ($kontrakId <= 0 || $periodeBulan < 1 || $periodeBulan > 12 || $periodeTahun < 2000 || $jatuhTempo === '') {
     flash_redirect($redirectTo, 'error', 'Data tagihan tidak lengkap atau tidak valid.');
 }
-$nominal = $biayaSewa + $biayaListrik + $biayaAir;
-if ($nominal <= 0) {
-    flash_redirect($redirectTo, 'error', 'Total tagihan harus lebih dari nol.');
+if ($pakaiListrik === null) {
+    flash_redirect($redirectTo, 'error', 'Pemakaian listrik harus berupa angka 0 atau lebih (maksimal 2 angka desimal).');
+}
+if ($pakaiAir === null) {
+    flash_redirect($redirectTo, 'error', 'Pemakaian air harus berupa angka 0 atau lebih (maksimal 2 angka desimal).');
 }
 if (!$pdo) {
     flash_redirect($redirectTo, 'error', 'Koneksi database gagal.');
+}
+
+// Biaya utilitas dihitung ulang di server — angka biaya dari browser tidak dipakai.
+try {
+    tarif_ensure_schema($pdo); // di luar transaksi (ALTER TABLE memicu implicit commit)
+    $tarif = get_tarif_utilitas($pdo);
+} catch (PDOException $e) {
+    error_log('[tagihan_kirim] tarif: ' . $e->getMessage());
+    flash_redirect($redirectTo, 'error', 'Gagal membaca tarif utilitas.');
+}
+if ($pakaiListrik > 0 && $tarif['tarif_listrik_kwh'] <= 0) {
+    flash_redirect($redirectTo, 'error', 'Tarif listrik belum diatur oleh Superadmin.');
+}
+if ($pakaiAir > 0 && $tarif['tarif_air_m3'] <= 0) {
+    flash_redirect($redirectTo, 'error', 'Tarif air belum diatur oleh Superadmin.');
+}
+$biayaListrik = hitung_biaya_utilitas($pakaiListrik, $tarif['tarif_listrik_kwh'], $tarif['beban_listrik']);
+$biayaAir     = hitung_biaya_utilitas($pakaiAir, $tarif['tarif_air_m3'], $tarif['beban_air']);
+
+$nominal = $biayaSewa + $biayaListrik + $biayaAir;
+if ($nominal <= 0) {
+    flash_redirect($redirectTo, 'error', 'Total tagihan harus lebih dari nol.');
 }
 
 try {
@@ -67,12 +94,18 @@ try {
         flash_redirect($redirectTo, 'error', 'Tagihan untuk periode ini sudah pernah dikirim ke penyewa tersebut.');
     }
 
+    // Tarif & beban yang berlaku saat ini ikut disimpan, supaya tagihan lama tidak berubah saat tarif dinaikkan
     $ins = $pdo->prepare("INSERT INTO tagihan
-        (nomor, kontrak_id, penyewa_id, unit_id, periode_bulan, periode_tahun, nominal, biaya_sewa, biaya_listrik, biaya_air, tanggal_jatuh_tempo, status, catatan, dikirim_oleh)
-        VALUES ('TMP',?,?,?,?,?,?,?,?,?,?, 'Menunggu', ?, ?)");
+        (nomor, kontrak_id, penyewa_id, unit_id, periode_bulan, periode_tahun, nominal, biaya_sewa, biaya_listrik, biaya_air,
+         pemakaian_listrik_kwh, tarif_listrik_kwh, beban_listrik, pemakaian_air_m3, tarif_air_m3, beban_air,
+         tanggal_jatuh_tempo, status, catatan, dikirim_oleh)
+        VALUES ('TMP-" . bin2hex(random_bytes(6)) . "',?,?,?,?,?,?,?,?,?, ?,?,?,?,?,?, ?, 'Menunggu', ?, ?)");
     $ins->execute([
         $kontrakId, $kontrak['penyewa_id'], $kontrak['unit_id'], $periodeBulan, $periodeTahun,
-        $nominal, $biayaSewa, $biayaListrik, $biayaAir, $jatuhTempo, $catatan ?: null, $adminId,
+        $nominal, $biayaSewa, $biayaListrik, $biayaAir,
+        number_format($pakaiListrik / 100, 2, '.', ''), $tarif['tarif_listrik_kwh'], $tarif['beban_listrik'],
+        number_format($pakaiAir / 100, 2, '.', ''), $tarif['tarif_air_m3'], $tarif['beban_air'],
+        $jatuhTempo, $catatan ?: null, $adminId,
     ]);
     $tagihanId = (int)$pdo->lastInsertId();
 
@@ -82,14 +115,22 @@ try {
     $namaBulan = [1=>'Januari',2=>'Februari',3=>'Maret',4=>'April',5=>'Mei',6=>'Juni',7=>'Juli',8=>'Agustus',9=>'September',10=>'Oktober',11=>'November',12=>'Desember'][$periodeBulan];
     $fmt = fn($n) => 'Rp ' . number_format($n, 0, ',', '.');
 
+    // Baris rincian utilitas: "120 kWh × Rp 1.444 = Rp 173.280" (+ beban jika ada); pemakaian 0 → "Rp 0"
+    $rincian = function (int $pakai, string $satuan, int $tarifSatuan, int $beban, int $biaya) use ($fmt): string {
+        if ($pakai <= 0) return $fmt(0);
+        $teks = format_pemakaian($pakai) . " {$satuan} × {$fmt($tarifSatuan)}";
+        if ($beban > 0) $teks .= " + beban {$fmt($beban)}";
+        return $teks . " = {$fmt($biaya)}";
+    };
+
     if (!empty($kontrak['tenant_account_id'])) {
         $pesanIsi = "TAGIHAN SEWA — {$nomorInvoice}\n"
             . "Periode: {$namaBulan} {$periodeTahun}\n"
             . "Unit: {$kontrak['kode_unit']} – {$kontrak['nama_unit']} ({$kontrak['kategori']})\n\n"
             . "Rincian:\n"
             . "- Sewa Properti: {$fmt($biayaSewa)}\n"
-            . "- Listrik: {$fmt($biayaListrik)}\n"
-            . "- Air: {$fmt($biayaAir)}\n"
+            . "- Listrik: " . $rincian($pakaiListrik, 'kWh', $tarif['tarif_listrik_kwh'], $tarif['beban_listrik'], $biayaListrik) . "\n"
+            . "- Air: " . $rincian($pakaiAir, 'm³', $tarif['tarif_air_m3'], $tarif['beban_air'], $biayaAir) . "\n"
             . "GRAND TOTAL: {$fmt($nominal)}\n\n"
             . "Jatuh tempo: {$jatuhTempo}\n"
             . ($catatan !== '' ? "Catatan: {$catatan}\n\n" : "\n")
@@ -110,5 +151,6 @@ try {
     flash_redirect($redirectTo, 'success', "Tagihan {$nomorInvoice} berhasil dikirim ke inbox penyewa.");
 } catch (PDOException $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
+    error_log('[tagihan_kirim] ' . $e->getMessage());
     flash_redirect($redirectTo, 'error', 'Terjadi kesalahan sistem saat mengirim tagihan.');
 }
