@@ -103,14 +103,10 @@ $namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus'
       </div>
 
       <form id="sm_form" onsubmit="simpanAngka(event)" class="space-y-4">
-        <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
-          <p class="text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1">Bacaan sebelumnya</p>
-          <p class="text-sm font-bold text-white" id="sm_sebelum">—</p>
-        </div>
-
-        <div id="sm_awal_wrap" class="hidden">
-          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Angka meteran bulan lalu (opsional, untuk bacaan pertama)</label>
-          <input type="number" id="sm_angka_awal" step="0.01" min="0" placeholder="Kosongkan jika tidak tahu" class="login-input" style="font-size:13px" oninput="pratinjauPemakaian()"/>
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5" id="sm_label_awal">Angka bulan lalu</label>
+          <input type="text" inputmode="decimal" id="sm_angka_awal" class="login-input" style="font-size:13px" oninput="pratinjauPemakaian()"/>
+          <p class="text-[10px] text-white/40 mt-1.5" id="sm_awal_info"></p>
         </div>
 
         <div>
@@ -142,6 +138,7 @@ $namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus'
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="assets/js/meter-qr.js?v=<?= filemtime(__DIR__ . '/../assets/js/meter-qr.js') ?>"></script>
 <script>
 const NAMA_BULAN = <?= json_encode($namaBulan) ?>;
 let scanner = null, sedangMencari = false, dataMeter = null;
@@ -211,15 +208,20 @@ function tampilkanHasil(d) {
   document.getElementById('sm_penyewa').textContent = d.penyewa ? d.penyewa.penyewa_nama : 'Unit kosong (tidak ada kontrak aktif)';
   document.getElementById('sm_kontrak').textContent = d.penyewa ? 'Kontrak ' + d.penyewa.kontrak_nomor : '';
   document.getElementById('sm_label_angka').textContent = 'Angka meteran ' + (listrik ? 'listrik' : 'air') + ' saat ini (' + satuan + ')';
-  document.getElementById('sm_sebelum').textContent = d.sebelum
-    ? fmtAngka(d.sebelum.angka) + ' ' + satuan + ' (' + NAMA_BULAN[d.sebelum.bulan - 1] + ' ' + d.sebelum.tahun + ')'
-    : 'Belum ada — ini bacaan pertama untuk meteran ini';
-  document.getElementById('sm_awal_wrap').classList.toggle('hidden', !!d.sebelum);
-  document.getElementById('sm_angka_awal').value = '';
   const sudah = d.periode[d.jenis];
-  document.getElementById('sm_angka').value = sudah ? sudah.angka : '';
-  document.getElementById('sm_btn_simpan').textContent = sudah ? 'Perbarui Angka Meteran' : 'Simpan Angka Meteran';
+  const awal = siapkanAngkaAwal(d, sudah, satuan, NAMA_BULAN);
+  const awalEl = document.getElementById('sm_angka_awal');
+  document.getElementById('sm_label_awal').textContent = awal.label;
+  document.getElementById('sm_awal_info').textContent = awal.info;
+  awalEl.value = awal.nilai;
+  awalEl.readOnly = awal.kunci;
+  awalEl.placeholder = awal.kunci ? '' : 'mis. 100';
+  awalEl.style.opacity = awal.kunci ? '0.75' : '';
+  // Isi angka sekarang hanya jika periode ini sudah punya bacaan sungguhan (bukan sekadar angka awal)
+  const adaBacaan = sudah && sudah.pemakaian !== null;
+  document.getElementById('sm_angka').value = adaBacaan ? sudah.angka : '';
   pratinjauPemakaian();
+  if (adaBacaan) document.getElementById('sm_btn_simpan').textContent = 'Perbarui Angka Meteran';
   tampilkanStatus(d.periode);
   setTimeout(function () { document.getElementById('sm_angka').focus(); }, 50);
 }
@@ -231,11 +233,13 @@ function pratinjauPemakaian() {
   const beban = dataMeter.jenis === 'listrik' ? dataMeter.tarif.beban_listrik : dataMeter.tarif.beban_air;
   const el = document.getElementById('sm_pratinjau');
   const angka = parseFloat(document.getElementById('sm_angka').value);
-  const awalStr = document.getElementById('sm_angka_awal').value;
+  const awalStr = String(document.getElementById('sm_angka_awal').value).trim().replace(',', '.');
   const pembanding = dataMeter.sebelum ? dataMeter.sebelum.angka : (awalStr !== '' ? parseFloat(awalStr) : null);
+  const adaPembanding = pembanding !== null && !isNaN(pembanding);
+  document.getElementById('sm_btn_simpan').textContent = adaPembanding ? 'Simpan Angka Meteran' : 'Simpan sebagai Angka Awal';
   el.classList.remove('text-red-400');
-  if (isNaN(angka)) { el.textContent = ''; return; }
-  if (pembanding === null) { el.textContent = 'Akan disimpan sebagai bacaan awal (pemakaian belum bisa dihitung).'; return; }
+  if (isNaN(angka)) { el.textContent = adaPembanding ? 'Isi angka yang tertera di meteran sekarang.' : ''; return; }
+  if (!adaPembanding) { el.textContent = 'Belum ada angka bulan lalu, jadi angka ini disimpan sebagai angka awal (pemakaian dihitung mulai bulan depan).'; return; }
   const pakai = Math.round((angka - pembanding) * 100) / 100;
   if (pakai < 0) { el.classList.add('text-red-400'); el.textContent = 'Angka lebih kecil dari bacaan sebelumnya — periksa lagi.'; return; }
   const biaya = pakai > 0 ? Math.round(pakai * 100 * tarif / 100) + beban : 0;

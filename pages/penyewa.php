@@ -575,11 +575,11 @@ function closeTagihanModal() {
     <form id="st_tahap_catat" class="hidden space-y-3" onsubmit="stSimpan(event)">
       <div class="bg-white/5 border border-white/10 rounded-2xl p-3 text-xs">
         <p class="text-white/40">ID: <span class="font-mono text-white/70" id="st_kode">—</span></p>
-        <p class="text-white/40 mt-1">Bacaan sebelumnya: <span class="font-bold text-white/80" id="st_sebelum">—</span></p>
       </div>
-      <div id="st_awal_wrap" class="hidden">
-        <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Angka bulan lalu (opsional)</label>
-        <input type="text" inputmode="decimal" id="st_angka_awal" oninput="stPratinjau()" class="login-input" style="font-size:13px" placeholder="Isi agar pemakaian bisa langsung dihitung"/>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5" id="st_label_awal">Angka bulan lalu</label>
+        <input type="text" inputmode="decimal" id="st_angka_awal" oninput="stPratinjau()" class="login-input" style="font-size:13px"/>
+        <p class="text-[10px] text-white/40 mt-1.5" id="st_awal_info"></p>
       </div>
       <div>
         <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5" id="st_label_angka">Angka meteran saat ini</label>
@@ -595,6 +595,7 @@ function closeTagihanModal() {
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="assets/js/meter-qr.js?v=<?= filemtime(__DIR__ . '/../assets/js/meter-qr.js') ?>"></script>
 <script>
 // Scan meteran langsung dari form Kirim Tagihan: hasil pemakaian otomatis masuk ke kolomnya.
 let stJenis = null, stScanner = null, stData = null, stSibuk = false;
@@ -683,14 +684,18 @@ function stCari(kode) {
 function stTampilkan(d) {
   const sat = stSatuan();
   document.getElementById('st_kode').textContent = d.kode;
-  document.getElementById('st_sebelum').textContent = d.sebelum
-    ? stFmt(d.sebelum.angka) + ' ' + sat + ' (' + ST_NAMA_BULAN[d.sebelum.bulan - 1] + ' ' + d.sebelum.tahun + ')'
-    : 'Belum ada (bacaan pertama)';
-  document.getElementById('st_awal_wrap').classList.toggle('hidden', !!d.sebelum);
-  document.getElementById('st_angka_awal').value = '';
-  document.getElementById('st_label_angka').textContent = 'Angka meteran ' + stJenis + ' saat ini (' + sat + ')';
   const sudah = d.periode[stJenis];
-  document.getElementById('st_angka').value = sudah ? sudah.angka : '';
+  const awal = siapkanAngkaAwal(d, sudah, sat, ST_NAMA_BULAN);
+  const awalEl = document.getElementById('st_angka_awal');
+  document.getElementById('st_label_awal').textContent = awal.label;
+  document.getElementById('st_awal_info').textContent = awal.info;
+  awalEl.value = awal.nilai;
+  awalEl.readOnly = awal.kunci;
+  awalEl.placeholder = awal.kunci ? '' : 'mis. 100';
+  awalEl.style.opacity = awal.kunci ? '0.75' : '';
+  document.getElementById('st_label_angka').textContent = 'Angka meteran ' + stJenis + ' saat ini (' + sat + ')';
+  // Isi angka sekarang hanya jika bulan ini sudah ada bacaan sungguhan (bukan sekadar angka awal)
+  document.getElementById('st_angka').value = sudah && sudah.pemakaian !== null ? sudah.angka : '';
   stPratinjau();
   stTahap('catat');
   setTimeout(function () { document.getElementById('st_angka').focus(); }, 50);
@@ -700,11 +705,13 @@ function stPratinjau() {
   const el = document.getElementById('st_pratinjau');
   if (!stData) return;
   const angka = parseFloat(String(document.getElementById('st_angka').value).replace(',', '.'));
-  const awal = String(document.getElementById('st_angka_awal').value).replace(',', '.');
+  const awal = String(document.getElementById('st_angka_awal').value).trim().replace(',', '.');
   const pembanding = stData.sebelum ? stData.sebelum.angka : (awal !== '' ? parseFloat(awal) : null);
+  const adaPembanding = pembanding !== null && !isNaN(pembanding);
+  document.getElementById('st_btn_simpan').textContent = adaPembanding ? 'Simpan & Isi ke Tagihan' : 'Simpan sebagai Angka Awal';
   el.classList.remove('text-red-400');
-  if (isNaN(angka)) { el.textContent = ''; return; }
-  if (pembanding === null || isNaN(pembanding)) { el.textContent = 'Akan disimpan sebagai bacaan awal (pemakaian belum bisa dihitung).'; return; }
+  if (isNaN(angka)) { el.textContent = adaPembanding ? 'Isi angka yang tertera di meteran sekarang.' : ''; return; }
+  if (!adaPembanding) { el.textContent = 'Belum ada angka bulan lalu, jadi angka ini disimpan sebagai angka awal (pemakaian dihitung mulai bulan depan).'; return; }
   const pakai = Math.round((angka - pembanding) * 100) / 100;
   if (pakai < 0) { el.classList.add('text-red-400'); el.textContent = 'Angka lebih kecil dari bacaan sebelumnya, periksa lagi.'; return; }
   el.textContent = 'Pemakaian: ' + stFmt(pakai) + ' ' + stSatuan();

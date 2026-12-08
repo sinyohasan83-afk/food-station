@@ -81,3 +81,37 @@ function renderSemuaMeterQr(root) {
 }
 
 document.addEventListener('DOMContentLoaded', function () { renderSemuaMeterQr(); });
+
+/* ---------------------------------------------------------------------
+   Kolom "angka bulan lalu" saat mencatat meteran (halaman Scan Meteran
+   dan tombol Scan di form Kirim Tagihan). d = respons meter_lookup.php,
+   sudah = bacaan periode ini untuk jenis meteran yang dipindai.
+   Urutan sumber angka pembanding:
+   1) bacaan bulan sebelumnya di database  → terisi otomatis & dikunci
+   2) angka awal yang sudah tercatat di periode ini → terisi otomatis, bisa diubah
+   3) belum ada sama sekali → diisi manual (angka saat mulai sewa)
+   --------------------------------------------------------------------- */
+function siapkanAngkaAwal(d, sudah, satuan, namaBulan) {
+  const fmt = function (n) { return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 }); };
+  if (d.sebelum) {
+    const s = d.sebelum;
+    return {
+      label: 'Angka bulan lalu · ' + namaBulan[s.bulan - 1] + ' ' + s.tahun + ' (' + satuan + ')',
+      nilai: s.angka, kunci: true,
+      info: '✓ Diambil otomatis dari database' + (s.pemakaian !== null && s.pemakaian !== undefined
+        ? ' · pemakaian bulan itu ' + fmt(s.pemakaian) + ' ' + satuan : ' · angka awal meteran')
+    };
+  }
+  if (sudah && sudah.pemakaian === null) {
+    return {
+      label: 'Angka awal meteran (' + satuan + ')',
+      nilai: sudah.angka, kunci: false,
+      info: '✓ Diambil dari angka awal yang sudah tercatat. Tinggal isi angka meteran sekarang.'
+    };
+  }
+  return {
+    label: 'Angka awal meteran (' + satuan + ')',
+    nilai: '', kunci: false,
+    info: 'Belum ada catatan meteran ini. Isi angka saat mulai sewa / pengecekan pertama.'
+  };
+}

@@ -40,7 +40,8 @@ try {
         'penyewa' => meter_penyewa_unit($pdo, $unitId),
         'bulan'   => $bulan,
         'tahun'   => $tahun,
-        'sebelum' => $sebelum ? ['angka' => (float)$sebelum['angka'], 'bulan' => (int)$sebelum['periode_bulan'], 'tahun' => (int)$sebelum['periode_tahun']] : null,
+        'sebelum' => $sebelum ? ['angka' => (float)$sebelum['angka'], 'bulan' => (int)$sebelum['periode_bulan'], 'tahun' => (int)$sebelum['periode_tahun'],
+                                  'pemakaian' => $sebelum['pemakaian'] !== null ? (float)$sebelum['pemakaian'] : null] : null,
         'periode' => [
             'listrik' => $periode['listrik'] ? ['angka' => (float)$periode['listrik']['angka'], 'pemakaian' => $periode['listrik']['pemakaian'] !== null ? (float)$periode['listrik']['pemakaian'] : null] : null,
             'air'     => $periode['air'] ? ['angka' => (float)$periode['air']['angka'], 'pemakaian' => $periode['air']['pemakaian'] !== null ? (float)$periode['air']['pemakaian'] : null] : null,
