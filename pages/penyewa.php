@@ -498,7 +498,10 @@ function closeTagihanModal() {
 
         <div class="glass rounded-2xl p-4">
           <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Pemakaian Listrik (kWh)</label>
-          <input type="number" name="pemakaian_listrik_kwh" id="tg_pemakaian_listrik" step="0.01" min="0" placeholder="0" oninput="recalcGrandTotal()" class="login-input" style="font-size:13px"/>
+          <div class="relative">
+            <input type="number" name="pemakaian_listrik_kwh" id="tg_pemakaian_listrik" step="0.01" min="0" placeholder="0" oninput="recalcGrandTotal()" class="login-input" style="font-size:13px;padding-right:92px"/>
+            <button type="button" onclick="bukaScanTagihan('listrik')" title="Scan QR meteran listrik" class="tg-scan-btn absolute right-2 top-1/2 -translate-y-1/2">📷 Scan</button>
+          </div>
           <p class="text-[10px] text-white/30 mt-2">Tarif <?= $fmtRp($tarif['tarif_listrik_kwh']) ?>/kWh · beban <?= $fmtRp($tarif['beban_listrik']) ?></p>
           <p class="text-xs font-semibold text-white/60 mt-1" id="tg_rincian_listrik">Tidak ada pemakaian = Rp 0</p>
           <?php if ($tarif['tarif_listrik_kwh'] <= 0): ?>
@@ -508,7 +511,10 @@ function closeTagihanModal() {
 
         <div class="glass rounded-2xl p-4">
           <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Pemakaian Air (m³)</label>
-          <input type="number" name="pemakaian_air_m3" id="tg_pemakaian_air" step="0.01" min="0" placeholder="0" oninput="recalcGrandTotal()" class="login-input" style="font-size:13px"/>
+          <div class="relative">
+            <input type="number" name="pemakaian_air_m3" id="tg_pemakaian_air" step="0.01" min="0" placeholder="0" oninput="recalcGrandTotal()" class="login-input" style="font-size:13px;padding-right:92px"/>
+            <button type="button" onclick="bukaScanTagihan('air')" title="Scan QR meteran air" class="tg-scan-btn absolute right-2 top-1/2 -translate-y-1/2">📷 Scan</button>
+          </div>
           <p class="text-[10px] text-white/30 mt-2">Tarif <?= $fmtRp($tarif['tarif_air_m3']) ?>/m³ · beban <?= $fmtRp($tarif['beban_air']) ?></p>
           <p class="text-xs font-semibold text-white/60 mt-1" id="tg_rincian_air">Tidak ada pemakaian = Rp 0</p>
           <?php if ($tarif['tarif_air_m3'] <= 0): ?>
@@ -537,6 +543,211 @@ function closeTagihanModal() {
     </form>
   </div>
 </div>
+
+<!-- Modal Scan Meteran (dibuka dari tombol Scan di form Kirim Tagihan) -->
+<div id="scanTagihanModal" class="hidden fixed inset-0 items-center justify-center p-4" style="z-index:60;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);">
+  <div class="glass-strong rounded-3xl p-5 w-full max-w-md fade-up overflow-y-auto" style="max-height:calc(100vh - 2rem);">
+    <div class="flex items-start justify-between gap-4 mb-4">
+      <div>
+        <h3 class="text-base font-extrabold text-white" id="st_judul">Scan Meteran</h3>
+        <p class="text-xs text-white/40 mt-0.5" id="st_sub">—</p>
+      </div>
+      <button type="button" onclick="tutupScanTagihan()" class="w-8 h-8 flex-shrink-0 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/60 transition-all">✕</button>
+    </div>
+
+    <!-- Tahap 1: pindai -->
+    <div id="st_tahap_scan">
+      <div id="st_reader" class="rounded-2xl overflow-hidden bg-black/40 mb-3" style="min-height:220px;"></div>
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <button type="button" id="st_btn_kamera" onclick="stMulaiKamera()" class="bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 font-bold text-xs py-2.5 rounded-xl transition-all">📷 Mulai Kamera</button>
+        <label class="bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 font-bold text-xs py-2.5 rounded-xl transition-all text-center cursor-pointer">
+          🖼 Pindai dari Foto
+          <input type="file" accept="image/*" capture="environment" class="hidden" onchange="stPindaiFoto(this)"/>
+        </label>
+      </div>
+      <form onsubmit="event.preventDefault(); stCari(document.getElementById('st_kode_manual').value);" class="flex gap-2">
+        <input type="text" id="st_kode_manual" placeholder="atau ketik ID, mis. FS-AIR-G101-XXXX" class="login-input flex-1" style="font-size:12px;text-transform:uppercase"/>
+        <button type="submit" class="login-btn px-4" style="font-size:12px;width:auto">Cari</button>
+      </form>
+    </div>
+
+    <!-- Tahap 2: catat angka -->
+    <form id="st_tahap_catat" class="hidden space-y-3" onsubmit="stSimpan(event)">
+      <div class="bg-white/5 border border-white/10 rounded-2xl p-3 text-xs">
+        <p class="text-white/40">ID: <span class="font-mono text-white/70" id="st_kode">—</span></p>
+        <p class="text-white/40 mt-1">Bacaan sebelumnya: <span class="font-bold text-white/80" id="st_sebelum">—</span></p>
+      </div>
+      <div id="st_awal_wrap" class="hidden">
+        <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Angka bulan lalu (opsional)</label>
+        <input type="text" inputmode="decimal" id="st_angka_awal" oninput="stPratinjau()" class="login-input" style="font-size:13px" placeholder="Isi agar pemakaian bisa langsung dihitung"/>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5" id="st_label_angka">Angka meteran saat ini</label>
+        <input type="text" inputmode="decimal" id="st_angka" oninput="stPratinjau()" required class="login-input" style="font-size:15px;font-weight:700"/>
+        <p class="text-xs font-semibold text-white/60 mt-2" id="st_pratinjau"></p>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="stUlangi()" class="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-xs py-3 rounded-xl transition-all">↺ Scan Ulang</button>
+        <button type="submit" id="st_btn_simpan" class="flex-1 login-btn py-3" style="font-size:12px;">Simpan &amp; Isi ke Tagihan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+// Scan meteran langsung dari form Kirim Tagihan: hasil pemakaian otomatis masuk ke kolomnya.
+let stJenis = null, stScanner = null, stData = null, stSibuk = false;
+const ST_NAMA_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+function stFmt(n) { return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 }); }
+function stPeriode() {
+  return { bulan: parseInt(document.getElementById('tg_periode_bulan').value, 10), tahun: parseInt(document.getElementById('tg_periode_tahun').value, 10) };
+}
+function stSatuan() { return stJenis === 'listrik' ? 'kWh' : 'm³'; }
+
+function bukaScanTagihan(jenis) {
+  stJenis = jenis; stData = null;
+  const p = stPeriode();
+  document.getElementById('st_judul').textContent = jenis === 'listrik' ? '⚡ Scan Meteran Listrik' : '💧 Scan Meteran Air';
+  document.getElementById('st_sub').textContent = document.getElementById('tg_info').textContent + ' · periode ' + ST_NAMA_BULAN[p.bulan - 1] + ' ' + p.tahun;
+  document.getElementById('st_kode_manual').value = '';
+  stTahap('scan');
+  const m = document.getElementById('scanTagihanModal');
+  m.classList.remove('hidden'); m.classList.add('flex');
+  stMulaiKamera();
+}
+function tutupScanTagihan() {
+  stHentikanKamera();
+  const m = document.getElementById('scanTagihanModal');
+  m.classList.add('hidden'); m.classList.remove('flex');
+}
+function stTahap(t) {
+  document.getElementById('st_tahap_scan').classList.toggle('hidden', t !== 'scan');
+  document.getElementById('st_tahap_catat').classList.toggle('hidden', t !== 'catat');
+}
+
+function stMulaiKamera() {
+  if (typeof Html5Qrcode === 'undefined') { showToast('Library pemindai gagal dimuat. Periksa koneksi internet.', 'error'); return; }
+  stScanner = stScanner || new Html5Qrcode('st_reader');
+  if (stScanner.isScanning) return;
+  stScanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 210, height: 210 } },
+    function (teks) { stHentikanKamera(); stCari(teks); }, function () {}
+  ).then(function () {
+    document.getElementById('st_btn_kamera').classList.add('hidden');
+  }).catch(function (err) {
+    document.getElementById('st_btn_kamera').classList.remove('hidden');
+    showToast('Kamera tidak bisa dibuka (' + (err && err.message ? err.message : err) + '). Pakai Pindai dari Foto atau ketik ID.', 'error');
+  });
+}
+function stHentikanKamera() {
+  if (stScanner && stScanner.isScanning) stScanner.stop().catch(function () {});
+  document.getElementById('st_btn_kamera').classList.remove('hidden');
+}
+function stPindaiFoto(input) {
+  if (!input.files || !input.files[0]) return;
+  if (typeof Html5Qrcode === 'undefined') { showToast('Library pemindai gagal dimuat.', 'error'); return; }
+  stHentikanKamera();
+  stScanner = stScanner || new Html5Qrcode('st_reader');
+  setTimeout(function () {
+    stScanner.scanFile(input.files[0], false)
+      .then(function (teks) { stCari(teks); })
+      .catch(function () { showToast('QR tidak terbaca dari foto. Coba foto lebih dekat dan terang.', 'error'); })
+      .finally(function () { input.value = ''; });
+  }, 150);
+}
+
+function stCari(kode) {
+  kode = String(kode || '').trim().toUpperCase();
+  if (!kode || stSibuk) return;
+  stSibuk = true;
+  const p = stPeriode();
+  fetch('meter_lookup.php?kode=' + encodeURIComponent(kode) + '&bulan=' + p.bulan + '&tahun=' + p.tahun, { credentials: 'same-origin' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d.ok) { showToast(d.pesan, 'error'); stMulaiKamera(); return; }
+      const kontrakId = parseInt(document.getElementById('tg_kontrak_id').value, 10);
+      if (!d.penyewa || parseInt(d.penyewa.kontrak_id, 10) !== kontrakId) {
+        showToast('QR ini milik unit ' + d.unit.kode + ', bukan unit yang sedang ditagih.', 'error'); stMulaiKamera(); return;
+      }
+      if (d.jenis !== stJenis) {
+        showToast('Ini QR meteran ' + d.jenis + '. Silakan scan QR meteran ' + stJenis + '.', 'error'); stMulaiKamera(); return;
+      }
+      stData = d;
+      stTampilkan(d);
+    })
+    .catch(function () { showToast('Gagal menghubungi server.', 'error'); })
+    .finally(function () { stSibuk = false; });
+}
+
+function stTampilkan(d) {
+  const sat = stSatuan();
+  document.getElementById('st_kode').textContent = d.kode;
+  document.getElementById('st_sebelum').textContent = d.sebelum
+    ? stFmt(d.sebelum.angka) + ' ' + sat + ' (' + ST_NAMA_BULAN[d.sebelum.bulan - 1] + ' ' + d.sebelum.tahun + ')'
+    : 'Belum ada (bacaan pertama)';
+  document.getElementById('st_awal_wrap').classList.toggle('hidden', !!d.sebelum);
+  document.getElementById('st_angka_awal').value = '';
+  document.getElementById('st_label_angka').textContent = 'Angka meteran ' + stJenis + ' saat ini (' + sat + ')';
+  const sudah = d.periode[stJenis];
+  document.getElementById('st_angka').value = sudah ? sudah.angka : '';
+  stPratinjau();
+  stTahap('catat');
+  setTimeout(function () { document.getElementById('st_angka').focus(); }, 50);
+}
+
+function stPratinjau() {
+  const el = document.getElementById('st_pratinjau');
+  if (!stData) return;
+  const angka = parseFloat(String(document.getElementById('st_angka').value).replace(',', '.'));
+  const awal = String(document.getElementById('st_angka_awal').value).replace(',', '.');
+  const pembanding = stData.sebelum ? stData.sebelum.angka : (awal !== '' ? parseFloat(awal) : null);
+  el.classList.remove('text-red-400');
+  if (isNaN(angka)) { el.textContent = ''; return; }
+  if (pembanding === null || isNaN(pembanding)) { el.textContent = 'Akan disimpan sebagai bacaan awal (pemakaian belum bisa dihitung).'; return; }
+  const pakai = Math.round((angka - pembanding) * 100) / 100;
+  if (pakai < 0) { el.classList.add('text-red-400'); el.textContent = 'Angka lebih kecil dari bacaan sebelumnya, periksa lagi.'; return; }
+  el.textContent = 'Pemakaian: ' + stFmt(pakai) + ' ' + stSatuan();
+}
+
+function stSimpan(e) {
+  e.preventDefault();
+  if (!stData) return;
+  const p = stPeriode();
+  const btn = document.getElementById('st_btn_simpan');
+  btn.disabled = true;
+  fetch('meter_catat.php', {
+    method: 'POST', credentials: 'same-origin',
+    body: new URLSearchParams({
+      kode: stData.kode, periode_bulan: p.bulan, periode_tahun: p.tahun,
+      angka: document.getElementById('st_angka').value,
+      angka_awal: document.getElementById('st_angka_awal').value
+    })
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d.ok) { showToast(d.pesan, 'error'); return; }
+      const b = d.periode && d.periode[stJenis];
+      if (b && b.pemakaian !== null) {
+        document.getElementById('tg_pemakaian_' + stJenis).value = b.pemakaian;
+        recalcGrandTotal();
+        showToast('Pemakaian ' + stJenis + ' ' + stFmt(b.pemakaian) + ' ' + stSatuan() + ' sudah diisi ke tagihan.', 'success');
+      } else {
+        showToast(d.pesan, 'info');
+      }
+      tutupScanTagihan();
+    })
+    .catch(function () { showToast('Gagal menghubungi server.', 'error'); })
+    .finally(function () { btn.disabled = false; });
+}
+
+function stUlangi() { stData = null; document.getElementById('st_kode_manual').value = ''; stTahap('scan'); stMulaiKamera(); }
+
+// Tutup form tagihan → pastikan kamera juga mati
+const _closeTagihanAsli = closeTagihanModal;
+closeTagihanModal = function () { tutupScanTagihan(); _closeTagihanAsli(); };
+window.addEventListener('beforeunload', stHentikanKamera);
+</script>
 
 <?php
 // Dibuka dari halaman Scan Meteran (?tagih=<kontrak_id>&bulan=&tahun=): buka form Kirim Tagihan
