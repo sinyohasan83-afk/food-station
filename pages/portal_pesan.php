@@ -100,9 +100,9 @@ if ($pdo) {
   </div>
 </div>
 
-<div class="glass rounded-3xl overflow-hidden flex flex-col" style="height:calc(100vh - 430px); min-height:340px;">
+<div class="glass rounded-3xl overflow-hidden flex flex-col chat-box-tenant">
 
-  <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+  <div id="chatScroll" class="flex-1 min-h-0 overflow-y-auto px-4 md:px-5 py-4 space-y-3">
     <?php if (empty($messages)): ?>
       <p class="text-center text-white/25 text-xs py-8">Belum ada percakapan. Kirim pesan pertama ke admin di bawah ini.</p>
     <?php endif; ?>
@@ -111,7 +111,7 @@ if ($pdo) {
       $ext = $m['lampiran'] ? strtolower(pathinfo($m['lampiran'], PATHINFO_EXTENSION)) : null;
     ?>
       <div class="flex <?= $isTenantMsg ? 'justify-end' : 'justify-start' ?>">
-        <div class="<?= $isTenantMsg ? 'bg-indigo-600/20 border-indigo-500/25' : 'bg-white/8 border-white/10' ?> border rounded-2xl px-4 py-2.5 max-w-[75%]">
+        <div class="<?= $isTenantMsg ? 'bg-indigo-600/20 border-indigo-500/25' : 'bg-white/8 border-white/10' ?> border rounded-2xl px-4 py-2.5 max-w-[88%] md:max-w-[75%] min-w-0 break-words">
           <?php if (!$isTenantMsg): ?>
             <p class="text-[10px] font-bold text-emerald-400 mb-0.5 uppercase tracking-widest"><?= htmlspecialchars($m['admin_nama'] ?? 'Admin') ?></p>
           <?php endif; ?>
@@ -195,3 +195,11 @@ function copyNorek() {
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="assets/js/meter-qr.js?v=<?= filemtime(__DIR__ . '/../assets/js/meter-qr.js') ?>"></script>
+<script>
+// Langsung tampilkan pesan terbaru (ulang setelah gambar/QR selesai dimuat karena tingginya berubah)
+(function () {
+  function keBawah() { const c = document.getElementById('chatScroll'); if (c) c.scrollTop = c.scrollHeight; }
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(keBawah, 0); });
+  window.addEventListener('load', keBawah);
+})();
+</script>

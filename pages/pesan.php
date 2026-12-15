@@ -68,10 +68,10 @@ if ($pdo) {
   </div>
 <?php endif; ?>
 
-<div class="glass rounded-3xl overflow-hidden flex flex-col md:flex-row" style="height:calc(100vh - 260px); min-height:420px;">
+<div class="glass rounded-3xl overflow-hidden flex flex-col md:flex-row chat-box-admin">
 
   <!-- Daftar thread -->
-  <div class="w-full md:w-72 flex-shrink-0 border-b md:border-b-0 md:border-r border-white/8 overflow-y-auto">
+  <div class="<?= $activeTenant ? 'hidden md:block' : 'block' ?> w-full md:w-72 flex-1 md:flex-none min-h-0 md:border-r border-white/8 overflow-y-auto">
     <?php if (empty($threads)): ?>
       <p class="text-center text-white/25 text-xs py-8 px-4">Belum ada akun penyewa terdaftar.</p>
     <?php endif; ?>
@@ -95,23 +95,24 @@ if ($pdo) {
   </div>
 
   <!-- Percakapan -->
-  <div class="flex-1 flex flex-col min-w-0">
+  <div class="<?= $activeTenant ? 'flex' : 'hidden md:flex' ?> flex-1 flex-col min-w-0 min-h-0">
     <?php if (!$activeTenant): ?>
       <div class="flex-1 flex items-center justify-center text-white/25 text-sm px-6 text-center">
         Pilih penyewa di sebelah kiri untuk melihat / membalas pesan.
       </div>
     <?php else: ?>
-      <div class="px-5 py-3.5 border-b border-white/8 flex items-center gap-3 flex-shrink-0">
-        <div class="w-9 h-9 rounded-full bg-emerald-600/20 flex items-center justify-center text-xs font-black text-emerald-400">
+      <div class="px-4 md:px-5 py-3.5 border-b border-white/8 flex items-center gap-3 flex-shrink-0">
+        <a href="dashboard.php?page=pesan" class="md:hidden w-8 h-8 -ml-1 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 font-bold flex-shrink-0" title="Kembali ke daftar">←</a>
+        <div class="w-9 h-9 rounded-full bg-emerald-600/20 flex items-center justify-center text-xs font-black text-emerald-400 flex-shrink-0">
           <?= strtoupper(substr($activeTenant['nama'], 0, 1)) ?>
         </div>
-        <div>
-          <p class="text-sm font-bold text-white"><?= htmlspecialchars($activeTenant['nama']) ?></p>
-          <p class="text-[11px] text-white/35"><?= htmlspecialchars($activeTenant['email']) ?></p>
+        <div class="min-w-0">
+          <p class="text-sm font-bold text-white truncate"><?= htmlspecialchars($activeTenant['nama']) ?></p>
+          <p class="text-[11px] text-white/35 truncate"><?= htmlspecialchars($activeTenant['email']) ?></p>
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+      <div id="chatScroll" class="flex-1 min-h-0 overflow-y-auto px-4 md:px-5 py-4 space-y-3">
         <?php if (empty($messages)): ?>
           <p class="text-center text-white/25 text-xs py-8">Belum ada percakapan. Mulai kirim pesan.</p>
         <?php endif; ?>
@@ -123,7 +124,7 @@ if ($pdo) {
             : $activeTenant['nama'];
         ?>
           <div class="flex <?= $isAdmin ? 'justify-end' : 'justify-start' ?>">
-            <div class="<?= $isAdmin ? 'bg-emerald-600/20 border-emerald-500/25' : 'bg-white/8 border-white/10' ?> border rounded-2xl px-4 py-2.5 max-w-[75%]">
+            <div class="<?= $isAdmin ? 'bg-emerald-600/20 border-emerald-500/25' : 'bg-white/8 border-white/10' ?> border rounded-2xl px-4 py-2.5 max-w-[88%] md:max-w-[75%] min-w-0 break-words">
               <p class="text-[10px] font-bold <?= $isAdmin ? 'text-emerald-400' : 'text-white/40' ?> mb-0.5 uppercase tracking-widest"><?= htmlspecialchars($senderLabel) ?></p>
               <p class="text-sm text-white/90 whitespace-pre-wrap"><?= htmlspecialchars($m['isi']) ?></p>
               <?php if ($m['lampiran'] && str_starts_with($m['lampiran'], 'meter:')): ?>
@@ -164,3 +165,11 @@ if ($pdo) {
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="assets/js/meter-qr.js?v=<?= filemtime(__DIR__ . '/../assets/js/meter-qr.js') ?>"></script>
+<script>
+// Langsung tampilkan pesan terbaru (ulang setelah gambar/QR selesai dimuat karena tingginya berubah)
+(function () {
+  function keBawah() { const c = document.getElementById('chatScroll'); if (c) c.scrollTop = c.scrollHeight; }
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(keBawah, 0); });
+  window.addEventListener('load', keBawah);
+})();
+</script>

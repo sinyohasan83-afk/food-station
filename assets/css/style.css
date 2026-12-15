@@ -665,3 +665,11 @@ body.light .meter-qr-btn { color: #047857; }
 .tg-scan-btn { font-size: 11px; font-weight: 800; padding: 6px 10px; border-radius: 10px; background: rgba(132,204,22,0.18); color: #a3e635; border: 1px solid rgba(132,204,22,0.35); transition: all .15s; white-space: nowrap; }
 .tg-scan-btn:hover { background: rgba(132,204,22,0.3); }
 body.light .tg-scan-btn { background: rgba(101,163,13,0.12); color: #4d7c0f; border-color: rgba(101,163,13,0.35); }
+
+/* Kotak chat (menu Pesan). Di HP hampir setinggi layar; area pesan di dalamnya yang di-scroll. */
+.chat-box-admin  { height: calc(100vh - 150px); height: calc(100dvh - 150px); min-height: 420px; }
+.chat-box-tenant { height: calc(100vh - 150px); height: calc(100dvh - 150px); min-height: 380px; }
+@media (min-width: 768px) {
+  .chat-box-admin  { height: calc(100vh - 260px); min-height: 420px; }
+  .chat-box-tenant { height: calc(100vh - 430px); min-height: 340px; }
+}
