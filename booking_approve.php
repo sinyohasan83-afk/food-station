@@ -184,7 +184,9 @@ try {
 } catch (PDOException | RuntimeException $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
     error_log('[booking_approve] booking #' . $bookingId . ': ' . $e->getMessage());
-    // Tampilkan detail singkat ke admin agar penyebabnya bisa ditelusuri
-    $detail = htmlspecialchars(substr($e->getMessage(), 0, 300), ENT_QUOTES, 'UTF-8');
-    flash_redirect($redirectTo, 'error', 'Terjadi kesalahan sistem saat memproses persetujuan. Detail: ' . $detail);
+    // Detail teknis cukup di log server; pesan RuntimeException memang ditulis untuk admin
+    $pesan = $e instanceof RuntimeException
+        ? $e->getMessage()
+        : 'Terjadi kesalahan sistem saat memproses persetujuan. Coba lagi, atau jalankan perbaiki_database.php (Superadmin) bila terus berulang.';
+    flash_redirect($redirectTo, 'error', $pesan);
 }

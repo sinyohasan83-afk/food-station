@@ -12,6 +12,9 @@ if (isset($_SESSION['tenant_logged_in']) && $_SESSION['tenant_logged_in'] === tr
 }
 
 $error = '';
+if (isset($_GET['nonaktif'])) {
+    $error = 'Sesi berakhir karena akun kamu dinonaktifkan atau dihapus. Hubungi admin bila ini keliru.';
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $user = trim($_POST['username'] ?? '');
     $pass = $_POST['password'] ?? '';
@@ -21,6 +24,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         require_once 'includes/db.php';
         try {
+            if (!$pdo) {
+                throw new PDOException('Koneksi database gagal');
+            }
             // 1) Coba sebagai akun admin/staff
             $stmt = $pdo->prepare("SELECT id, username, password, nama, email, role, is_active FROM users WHERE username = ? LIMIT 1");
             $stmt->execute([$user]);
@@ -42,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             if ($validAdmin) {
+                session_regenerate_id(true); // cegah session fixation
                 $_SESSION['logged_in']  = true;
                 $_SESSION['username']   = $row['nama'];
                 $_SESSION['user_email'] = $row['email'];
@@ -57,6 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $tenant = $stmt2->fetch();
 
             if ($tenant && $tenant['status'] === 'aktif' && password_verify($pass, $tenant['password'])) {
+                session_regenerate_id(true); // cegah session fixation
                 $_SESSION['tenant_logged_in'] = true;
                 $_SESSION['tenant_id']        = $tenant['id'];
                 $_SESSION['tenant_nama']      = $tenant['nama'];

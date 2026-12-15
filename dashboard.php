@@ -1,4 +1,7 @@
 <?php
+define('FS_APP', true);
+if (session_status() === PHP_SESSION_NONE) session_start();
+require_once 'includes/db.php'; // juga memvalidasi ulang sesi (akun nonaktif langsung keluar)
 if (session_status() === PHP_SESSION_NONE) session_start();
 if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
     header('Location: index.php');

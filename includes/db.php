@@ -23,3 +23,45 @@ try {
 } catch (PDOException $e) {
     $pdo = null;
 }
+
+// ---------------------------------------------------------------------------
+// Validasi ulang sesi di setiap request: akun yang dinonaktifkan/dihapus langsung
+// keluar, dan perubahan role oleh Superadmin langsung berlaku tanpa perlu login ulang.
+// ---------------------------------------------------------------------------
+if ($pdo && session_status() === PHP_SESSION_ACTIVE && !defined('FS_SESI_DICEK')) {
+    define('FS_SESI_DICEK', true);
+    $fsSesiValid = true;
+    try {
+        if (!empty($_SESSION['logged_in'])) {
+            $fsCek = $pdo->prepare("SELECT role, is_active FROM users WHERE id = ?");
+            $fsCek->execute([(int)($_SESSION['user_id'] ?? 0)]);
+            $fsAkun = $fsCek->fetch();
+            if (!$fsAkun || !(int)$fsAkun['is_active']) {
+                $fsSesiValid = false;
+            } else {
+                $_SESSION['user_role'] = $fsAkun['role'];
+            }
+        } elseif (!empty($_SESSION['tenant_logged_in'])) {
+            $fsCek = $pdo->prepare("SELECT status FROM tenant_accounts WHERE id = ?");
+            $fsCek->execute([(int)($_SESSION['tenant_id'] ?? 0)]);
+            $fsAkun = $fsCek->fetch();
+            if (!$fsAkun || $fsAkun['status'] !== 'aktif') {
+                $fsSesiValid = false;
+            }
+        }
+    } catch (PDOException $e) {
+        // Gangguan database sesaat tidak boleh membuat pengguna ter-logout
+        error_log('[sesi] ' . $e->getMessage());
+    }
+    if (!$fsSesiValid) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+        if (!headers_sent()) {
+            header('Location: index.php?nonaktif=1');
+        } else {
+            echo '<script>location.href = "index.php?nonaktif=1";</script>';
+        }
+        exit;
+    }
+    unset($fsSesiValid, $fsCek, $fsAkun);
+}

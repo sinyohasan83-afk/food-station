@@ -1,4 +1,6 @@
 <?php
+// Hanya boleh dimuat lewat dashboard.php / portal.php / search.php
+if (!defined('FS_APP')) { http_response_code(403); exit('Akses langsung tidak diizinkan.'); }
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/meter.php';
 

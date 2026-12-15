@@ -1,4 +1,6 @@
 <?php
+// Hanya boleh dimuat lewat dashboard.php / portal.php / search.php
+if (!defined('FS_APP')) { http_response_code(403); exit('Akses langsung tidak diizinkan.'); }
 $tenantNama     = $_SESSION['tenant_nama']     ?? 'Penyewa';
 $tenantUsername = $_SESSION['tenant_username'] ?? '';
 $initials = mb_strtoupper(mb_substr($tenantNama, 0, 1));
