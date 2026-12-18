@@ -1041,3 +1041,9 @@ body.app-frame { position: fixed; inset: 0; width: 100%; }
 body.app-shell .sidebar-logout,
 body.app-shell .sidebar-logout .sidebar-icon { color: var(--danger); }
 body.app-shell .sidebar-logout:hover { background: rgba(220, 60, 60, 0.08); }
+
+/* Tombol ganti tema di sidebar: teks & ikon mengikuti tema aktif */
+body:not(.light) .sidebar .tt-light,
+body.light .sidebar .tt-dark { display: none; }
+body.app-shell .sidebar,
+body.app-shell main { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
