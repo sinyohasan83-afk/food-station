@@ -735,44 +735,44 @@ body.app-shell {
 }
 body.app-shell.light {
   --brand-text:   #0b6a36;
-  --brand-soft:   rgba(11,122,62,0.09);
-  --danger:       #c93535;
+  --brand-soft:   rgba(11,122,62,0.10);
+  --danger:       #b52f2f;
   --danger-soft:  rgba(201,53,53,0.08);
   --warn:         #a8700f;
 
-  --bg-base:          #f3f4f1;
-  --bg-surface:       #ffffff;
-  --bg-surface-mid:   #ffffff;
-  --bg-surface-hover: #f5f6f3;
-  --bg-input:         #ffffff;
-  --bg-input-focus:   #ffffff;
-  --bg-table-head:    #f6f7f4;
-  --bg-table-hover:   #f8f9f6;
-  --bg-navbar:        #ffffff;
-  --bg-sidebar:       #fbfbf9;
-  --bg-notif:         #ffffff;
-  --bg-toast:         #ffffff;
-  --bg-progress:      #e6e9e4;
+  --bg-base:          #e8ebe4;
+  --bg-surface:       #f7f8f4;
+  --bg-surface-mid:   #f7f8f4;
+  --bg-surface-hover: #eef1ea;
+  --bg-input:         #fbfcf9;
+  --bg-input-focus:   #fdfdfb;
+  --bg-table-head:    #eef0ea;
+  --bg-table-hover:   #f1f3ed;
+  --bg-navbar:        #f3f5f0;
+  --bg-sidebar:       #f0f2ec;
+  --bg-notif:         #fafbf8;
+  --bg-toast:         #fafbf8;
+  --bg-progress:      #d9ddd5;
 
-  --text-primary:   #1b201c;
-  --text-secondary: #4f5852;
-  --text-muted:     #7f8781;
-  --text-label:     #6b736d;
+  --text-primary:   #161b17;
+  --text-secondary: #3a423c;
+  --text-muted:     #5c655f;
+  --text-label:     #4f5852;
 
-  --border:         #e2e5df;
-  --border-mid:     #d5d9d2;
-  --border-navbar:  #e2e5df;
-  --border-sidebar: #e6e8e3;
-  --border-input:   #d5d9d2;
-  --border-notif:   #e2e5df;
-  --shadow-card:    0 1px 2px rgba(20,30,24,0.05);
+  --border:         #d6dbd2;
+  --border-mid:     #c8cec3;
+  --border-navbar:  #d6dbd2;
+  --border-sidebar: #d9ddd5;
+  --border-input:   #c3c9be;
+  --border-notif:   #d6dbd2;
+  --shadow-card:    0 1px 2px rgba(20,30,24,0.06);
 
-  --sidebar-text:        #4f5852;
-  --sidebar-active-bg:   rgba(11,122,62,0.09);
+  --sidebar-text:        #3a423c;
+  --sidebar-active-bg:   rgba(11,122,62,0.11);
   --sidebar-active-text: #0b5f31;
-  --sidebar-label:       #8a928c;
-  --submenu-text:        #6b736d;
-  --notif-badge-bdr:     #ffffff;
+  --sidebar-label:       #66706a;
+  --submenu-text:        #4f5852;
+  --notif-badge-bdr:     #f7f8f4;
 }
 
 /* Kartu kaca lama di halaman lain → panel solid */
@@ -1113,3 +1113,36 @@ body.app-shell .sidebar-avatar {
 }
 body.app-shell .sidebar-user-name { display: block; font-weight: 600; font-size: 13.5px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.app-shell .sidebar-user-sub  { display: block; font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ============================================================
+   MODE TERANG — lebih lembut & mudah dibaca
+   Latar abu-hijau lembut + panel putih tulang (tidak silau),
+   teks redup lama (text-white/20..90) dipetakan ke warna yang tetap
+   terbaca (kontras >= 4.5:1 terhadap panel).
+   ============================================================ */
+body.app-shell.light .text-white { color: #161b17 !important; }
+body.app-shell.light .text-white\/80,
+body.app-shell.light .text-white\/90 { color: #222924 !important; }
+body.app-shell.light .text-white\/60,
+body.app-shell.light .text-white\/70 { color: #3a423c !important; }
+body.app-shell.light .text-white\/50 { color: #4a524c !important; }
+body.app-shell.light .text-white\/40,
+body.app-shell.light .text-white\/35,
+body.app-shell.light .text-white\/30,
+body.app-shell.light .text-white\/25,
+body.app-shell.light .text-white\/20 { color: #5c655f !important; }
+body.app-shell.light .placeholder-white\/25::placeholder,
+body.app-shell.light .placeholder-white\/30::placeholder,
+body.app-shell.light input::placeholder,
+body.app-shell.light textarea::placeholder { color: #7a827c !important; }
+
+/* Garis & latar tipis lama: sedikit lebih tegas di atas latar baru */
+body.app-shell.light .border-white\/5  { border-color: #dde1d9 !important; }
+body.app-shell.light .border-white\/8,
+body.app-shell.light .border-white\/10 { border-color: #d6dbd2 !important; }
+body.app-shell.light .border-white\/20 { border-color: #c8cec3 !important; }
+body.app-shell.light .bg-white\/3  { background: rgba(22,27,23,0.025) !important; }
+body.app-shell.light .bg-white\/5  { background: rgba(22,27,23,0.04) !important; }
+body.app-shell.light .bg-white\/8  { background: rgba(22,27,23,0.05) !important; }
+body.app-shell.light .bg-white\/10 { background: rgba(22,27,23,0.06) !important; }
+body.app-shell.light .bg-white\/20 { background: rgba(22,27,23,0.08) !important; }

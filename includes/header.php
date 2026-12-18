@@ -16,8 +16,8 @@
   <style>
     /* Warna dasar cadangan: kalau style.css gagal dimuat, teks tetap terbaca */
     html            { background: #111513; color: #e6e9e7; }
-    html.light-preload { background: #f3f4f1; color: #1b1f1c; }
-    html.light-preload body { color: #1b1f1c; }
+    html.light-preload { background: #e8ebe4; color: #161b17; }
+    html.light-preload body { color: #161b17; }
   </style>
 
   <script src="https://cdn.tailwindcss.com"></script>
