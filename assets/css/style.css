@@ -1047,3 +1047,5 @@ body:not(.light) .sidebar .tt-light,
 body.light .sidebar .tt-dark { display: none; }
 body.app-shell .sidebar,
 body.app-shell main { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+
+/* rev 2026-12-18b: unggah ulang penuh */

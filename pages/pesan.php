@@ -164,7 +164,7 @@ if ($pdo) {
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
-<script src="assets/js/meter-qr.js?v=<?= filemtime(__DIR__ . '/../assets/js/meter-qr.js') ?>"></script>
+<script src="assets/js/meter-qr.js?v=<?= substr((string) @md5_file(__DIR__ . '/../assets/js/meter-qr.js'), 0, 10) ?>"></script>
 <script>
 // Langsung tampilkan pesan terbaru (ulang setelah gambar/QR selesai dimuat karena tingginya berubah)
 (function () {

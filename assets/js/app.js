@@ -295,3 +295,5 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => { el.style.width = w + '%'; }, 200);
   });
 });
+
+// rev 2026-12-18b: unggah ulang penuh

@@ -66,7 +66,7 @@ $assetBase = '';
 
 <div id="toastContainer" class="toast-container"></div>
 
-<script src="assets/js/app.js?v=<?= filemtime(__DIR__ . '/assets/js/app.js') ?>"></script>
+<script src="assets/js/app.js?v=<?= substr((string) @md5_file(__DIR__ . '/assets/js/app.js'), 0, 10) ?>"></script>
 <?php require_once 'includes/flash.php'; flash_render(); ?>
 </body>
 </html>

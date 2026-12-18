@@ -115,3 +115,5 @@ function siapkanAngkaAwal(d, sudah, satuan, namaBulan) {
     info: 'Belum ada catatan meteran ini. Isi angka saat mulai sewa / pengecekan pertama.'
   };
 }
+
+// rev 2026-12-18b: unggah ulang penuh

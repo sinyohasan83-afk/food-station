@@ -140,7 +140,7 @@ $namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus'
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="assets/js/meter-qr.js?v=<?= filemtime(__DIR__ . '/../assets/js/meter-qr.js') ?>"></script>
+<script src="assets/js/meter-qr.js?v=<?= substr((string) @md5_file(__DIR__ . '/../assets/js/meter-qr.js'), 0, 10) ?>"></script>
 <script>
 const NAMA_BULAN = <?= json_encode($namaBulan) ?>;
 let scanner = null, sedangMencari = false, dataMeter = null;

@@ -597,7 +597,7 @@ function closeTagihanModal() {
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="assets/js/meter-qr.js?v=<?= filemtime(__DIR__ . '/../assets/js/meter-qr.js') ?>"></script>
+<script src="assets/js/meter-qr.js?v=<?= substr((string) @md5_file(__DIR__ . '/../assets/js/meter-qr.js'), 0, 10) ?>"></script>
 <script>
 // Scan meteran langsung dari form Kirim Tagihan: hasil pemakaian otomatis masuk ke kolomnya.
 let stJenis = null, stScanner = null, stData = null, stSibuk = false;
