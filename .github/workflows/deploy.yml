@@ -12,21 +12,74 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: FTP Deploy
+      # FTP InfinityFree kadang putus ("Timeout (data socket)") sehingga file bisa
+      # terunggah setengah. Karena itu: batas waktu dipanjangkan (2 menit) dan upload
+      # diulang otomatis sampai 3 kali. Percobaan yang gagal tidak menyimpan file
+      # pelacak sync, jadi percobaan berikutnya mengunggah ulang semua file yang berubah.
+      #
+      # Catatan pengaturan (sama untuk ketiga percobaan):
+      # - server-dir ./htdocs/ : di InfinityFree isi situs publik ada di dalam htdocs/.
+      # - state-name : file pelacak sync di server (jangan diganti tanpa alasan).
+      # - dangerous-clean-slate tetap mati: tidak ada file di server yang dihapus.
+      - name: FTP Deploy (percobaan 1)
+        id: ftp1
+        continue-on-error: true
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          # PENTING: di InfinityFree, isi website yang benar-benar dilayani ke publik
-          # ada di dalam folder htdocs/, bukan langsung di root akun FTP. server-dir
-          # sebelumnya "./" salah — upload jadi mendarat di SAMPING htdocs, bukan di
-          # dalamnya, makanya situs live tidak pernah berubah walau deploy "success".
           server-dir: ./htdocs/
-          # state-name diganti supaya file pelacak sync yang lama (yang terlanjur
-          # mencatat lokasi salah) diabaikan dan SEMUA file di-upload ulang ke lokasi
-          # yang benar. Tidak menghapus apa pun (dangerous-clean-slate tetap mati).
           state-name: .ftp-deploy-sync-state-htdocs.json
+          timeout: 120000
+          log-level: verbose
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/database/**
+            **/.gitignore
+            includes/db.config.php
+
+      - name: Jeda sebelum percobaan 2
+        if: steps.ftp1.outcome == 'failure'
+        run: sleep 30
+
+      - name: FTP Deploy (percobaan 2)
+        id: ftp2
+        if: steps.ftp1.outcome == 'failure'
+        continue-on-error: true
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ./htdocs/
+          state-name: .ftp-deploy-sync-state-htdocs.json
+          timeout: 120000
+          log-level: verbose
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/database/**
+            **/.gitignore
+            includes/db.config.php
+
+      - name: Jeda sebelum percobaan 3
+        if: steps.ftp1.outcome == 'failure' && steps.ftp2.outcome == 'failure'
+        run: sleep 60
+
+      - name: FTP Deploy (percobaan 3)
+        if: steps.ftp1.outcome == 'failure' && steps.ftp2.outcome == 'failure'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ./htdocs/
+          state-name: .ftp-deploy-sync-state-htdocs.json
+          timeout: 120000
           log-level: verbose
           exclude: |
             **/.git*
