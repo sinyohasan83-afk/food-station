@@ -53,7 +53,7 @@ $pageTitle = 'PT. Food Station — Pencarian';
 $assetBase = '';
 ?>
 <?php include 'includes/header.php'; ?>
-<body class="app-shell min-h-screen">
+<body class="app-shell app-frame min-h-screen">
 <script>
   (function(){
     if (localStorage.getItem('fs_theme') === 'light') {
@@ -64,7 +64,7 @@ $assetBase = '';
 
 <?php include 'includes/navbar.php'; ?>
 
-<div class="flex h-[calc(100vh-65px)]">
+<div class="app-body flex h-[calc(100vh-65px)]">
   <?php include 'includes/sidebar.php'; ?>
 
   <main class="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">

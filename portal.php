@@ -13,7 +13,7 @@ $pageTitle = 'PT. Food Station — Portal Penyewa';
 $assetBase = '';
 ?>
 <?php include 'includes/header.php'; ?>
-<body class="app-shell min-h-screen">
+<body class="app-shell app-frame min-h-screen">
 <script>
   (function(){
     if (localStorage.getItem('fs_theme') === 'light') {
@@ -24,7 +24,7 @@ $assetBase = '';
 
 <?php include 'includes/navbar_tenant.php'; ?>
 
-<div class="flex h-[calc(100vh-65px)]">
+<div class="app-body flex h-[calc(100vh-65px)]">
   <?php include 'includes/sidebar_tenant.php'; ?>
 
   <!-- Main Content -->

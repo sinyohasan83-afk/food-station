@@ -40,7 +40,7 @@ $pageTitle = 'PT. Food Station — Dashboard';
 $assetBase = '';
 ?>
 <?php include 'includes/header.php'; ?>
-<body class="app-shell min-h-screen">
+<body class="app-shell app-frame min-h-screen">
 <script>
   // Terapkan class 'light' ke body sebelum konten render (anti-flash lapis 2)
   (function(){
@@ -52,7 +52,7 @@ $assetBase = '';
 
 <?php include 'includes/navbar.php'; ?>
 
-<div class="flex h-[calc(100vh-65px)]">
+<div class="app-body flex h-[calc(100vh-65px)]">
   <?php include 'includes/sidebar.php'; ?>
 
   <!-- Main Content -->
