@@ -157,18 +157,20 @@ $assetBase  = '';
       <?php endif; ?>
 
       <!-- Form -->
-      <form method="POST" class="space-y-4">
+      <form method="POST" class="space-y-4" autocomplete="off">
         <div>
           <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5 ml-1">Username</label>
           <input type="text" name="username" placeholder="Masukkan username"
                  value="<?= htmlspecialchars($_POST['username'] ?? '') ?>"
-                 class="login-input" required autocomplete="username"/>
+                 class="login-input" required autocomplete="off" autocapitalize="none" spellcheck="false"
+                 readonly data-isi-manual/>
         </div>
         <div>
           <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5 ml-1">Password</label>
           <div class="relative">
             <input type="password" name="password" placeholder="Masukkan password"
-                   id="pwdInput" class="login-input pr-12" required autocomplete="current-password"/>
+                   id="pwdInput" class="login-input pr-12" required autocomplete="new-password"
+                   readonly data-isi-manual/>
             <button type="button" onclick="togglePwd()" class="absolute right-4 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors">
               <svg id="eyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -232,6 +234,15 @@ function togglePwd() {
   const inp = document.getElementById('pwdInput');
   inp.type = inp.type === 'password' ? 'text' : 'password';
 }
+
+// Username & password diisi manual: kolom dikunci (readonly) saat halaman dimuat
+// supaya browser tidak mengisinya otomatis, lalu dibuka begitu kolom disentuh/difokus.
+document.querySelectorAll('[data-isi-manual]').forEach(function (inp) {
+  const buka = function () { inp.removeAttribute('readonly'); };
+  ['focus', 'pointerdown', 'touchstart'].forEach(function (ev) {
+    inp.addEventListener(ev, buka, { once: true, passive: true });
+  });
+});
 
 // Theme engine (mini version untuk halaman login)
 const THEME_KEY = 'fs_theme';

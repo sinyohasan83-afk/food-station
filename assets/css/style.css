@@ -1146,3 +1146,15 @@ body.app-shell.light .bg-white\/5  { background: rgba(22,27,23,0.04) !important;
 body.app-shell.light .bg-white\/8  { background: rgba(22,27,23,0.05) !important; }
 body.app-shell.light .bg-white\/10 { background: rgba(22,27,23,0.06) !important; }
 body.app-shell.light .bg-white\/20 { background: rgba(22,27,23,0.08) !important; }
+
+/* Login: kalau browser tetap mengisi otomatis (mis. pengguna memilih akun tersimpan),
+   kolom tidak berubah jadi biru muda — tetap mengikuti warna tema */
+body.app-shell .login-input:-webkit-autofill,
+body.app-shell .login-input:-webkit-autofill:hover,
+body.app-shell .login-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text-primary);
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-input) inset;
+  caret-color: var(--text-primary);
+  transition: background-color 9999s ease-out 0s;
+}
+body.app-shell .login-input[readonly] { cursor: text; }
