@@ -115,21 +115,24 @@ $terlambat = array_filter($rows, fn($p) => $p['status_tagihan'] === 'Terlambat' 
   </div>
 <?php endif; ?>
 
-<!-- Summary mini-cards -->
-<div class="grid grid-cols-3 gap-4 mb-6">
-  <div class="glass rounded-2xl p-4 border-l-4 border-emerald-500">
-    <p class="text-[9px] font-black uppercase tracking-widest text-white/30 mb-1">Lunas</p>
-    <p class="text-2xl font-black text-emerald-400"><?= count($lunas) ?></p>
+<!-- Ringkasan tagihan bulan ini -->
+<section class="kpi-grid kpi-3 panel mb-6" aria-label="Ringkasan tagihan penyewa">
+  <div class="kpi">
+    <p class="kpi-label">Lunas</p>
+    <p class="kpi-value <?= count($lunas) > 0 ? 'is-ok' : '' ?>"><?= count($lunas) ?></p>
+    <p class="kpi-note">Tagihan bulan ini sudah dibayar</p>
   </div>
-  <div class="glass rounded-2xl p-4 border-l-4 border-amber-500">
-    <p class="text-[9px] font-black uppercase tracking-widest text-white/30 mb-1">Menunggu</p>
-    <p class="text-2xl font-black text-amber-400"><?= count($menunggu) ?></p>
+  <div class="kpi">
+    <p class="kpi-label">Menunggu</p>
+    <p class="kpi-value <?= count($menunggu) > 0 ? 'is-warn' : '' ?>"><?= count($menunggu) ?></p>
+    <p class="kpi-note">Belum dibayar, belum jatuh tempo</p>
   </div>
-  <div class="glass rounded-2xl p-4 border-l-4 border-red-500">
-    <p class="text-[9px] font-black uppercase tracking-widest text-white/30 mb-1">Terlambat</p>
-    <p class="text-2xl font-black text-red-400"><?= count($terlambat) ?></p>
+  <div class="kpi">
+    <p class="kpi-label">Terlambat</p>
+    <p class="kpi-value <?= count($terlambat) > 0 ? 'is-danger' : '' ?>"><?= count($terlambat) ?></p>
+    <p class="kpi-note"><?= count($terlambat) > 0 ? 'Lewat jatuh tempo' : 'Semua tepat waktu' ?></p>
   </div>
-</div>
+</section>
 
 <!-- Search & Filter -->
 <div class="flex flex-col sm:flex-row gap-3 mb-5">

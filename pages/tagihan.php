@@ -110,26 +110,26 @@ $belum = array_filter($rows, fn($r) => $r['status'] !== 'Lunas');
   </div>
 <?php endif; ?>
 
-<!-- Summary Cards -->
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
-  <div class="stat-card glass border-l-4 border-emerald-500">
-    <p class="text-[9px] font-black uppercase tracking-widest text-white/30 mb-3">Total Tagihan Bulan Ini</p>
-    <p class="text-2xl font-black text-emerald-400">Rp <?= number_format($totalTagihan,0,',','.') ?></p>
-    <p class="text-xs text-white/30 mt-1"><?= count($rows) ?> tagihan aktif</p>
+<!-- Ringkasan -->
+<?php $persenLunas = count($rows) > 0 ? (int) round(count($lunas) / count($rows) * 100) : 0; ?>
+<section class="kpi-grid kpi-3 panel mb-6" aria-label="Ringkasan tagihan">
+  <div class="kpi">
+    <p class="kpi-label">Total tagihan bulan ini</p>
+    <p class="kpi-value num">Rp <?= number_format($totalTagihan, 0, ',', '.') ?></p>
+    <p class="kpi-note"><?= count($rows) ?> tagihan aktif</p>
   </div>
-  <div class="stat-card glass border-l-4 border-indigo-500">
-    <p class="text-[9px] font-black uppercase tracking-widest text-white/30 mb-3">Sudah Dibayar</p>
-    <p class="text-2xl font-black text-indigo-400"><?= count($lunas) ?> <span class="text-sm font-normal text-white/30">tagihan</span></p>
-    <div class="progress-bar mt-3">
-      <div class="progress-fill bg-indigo-500" style="width:0%" data-width="<?= count($rows) > 0 ? round(count($lunas)/count($rows)*100) : 0 ?>"></div>
-    </div>
+  <div class="kpi">
+    <p class="kpi-label">Sudah dibayar</p>
+    <p class="kpi-value <?= count($lunas) > 0 ? 'is-ok' : '' ?>"><?= count($lunas) ?> <small>tagihan</small></p>
+    <div class="bar" title="<?= $persenLunas ?>% lunas"><span style="width:<?= $persenLunas ?>%"></span></div>
+    <p class="kpi-note"><?= $persenLunas ?>% sudah lunas</p>
   </div>
-  <div class="stat-card glass border-l-4 border-red-500">
-    <p class="text-[9px] font-black uppercase tracking-widest text-white/30 mb-3">Belum / Terlambat</p>
-    <p class="text-2xl font-black text-red-400"><?= count($belum) ?> <span class="text-sm font-normal text-white/30">tagihan</span></p>
-    <p class="text-xs text-white/30 mt-1">Perlu tindak lanjut segera</p>
+  <div class="kpi">
+    <p class="kpi-label">Belum dibayar / terlambat</p>
+    <p class="kpi-value <?= count($belum) > 0 ? 'is-danger' : '' ?>"><?= count($belum) ?> <small>tagihan</small></p>
+    <p class="kpi-note"><?= count($belum) > 0 ? 'Perlu tindak lanjut' : 'Tidak ada tunggakan' ?></p>
   </div>
-</div>
+</section>
 
 <!-- Tagihan Table -->
 <div class="glass rounded-3xl overflow-hidden mb-6">

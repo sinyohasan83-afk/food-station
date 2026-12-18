@@ -1158,3 +1158,10 @@ body.app-shell .login-input:-webkit-autofill:focus {
   transition: background-color 9999s ease-out 0s;
 }
 body.app-shell .login-input[readonly] { cursor: text; }
+
+/* Ringkasan 3 kolom (Pengajuan, Data Penyewa, Penagihan) — gaya sama dengan Beranda */
+.kpi-grid.kpi-3 { grid-template-columns: 1fr; }
+@media (min-width: 640px) { .kpi-grid.kpi-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.kpi-value.is-ok   { color: var(--brand-text); }
+.kpi-value.is-warn { color: var(--warn); }
+.kpi .bar { margin-top: 10px; }

@@ -48,21 +48,24 @@ $ditolak   = array_filter($rows, fn($r) => $r['status'] === 'Ditolak');
   </div>
 <?php endif; ?>
 
-<!-- Summary -->
-<div class="grid grid-cols-3 gap-4 mb-6">
-  <div class="glass rounded-2xl p-4 border-l-4 border-amber-500">
-    <p class="text-[9px] font-black uppercase tracking-widest text-white/30 mb-1">Menunggu</p>
-    <p class="text-2xl font-black text-amber-400"><?= count($menunggu) ?></p>
+<!-- Ringkasan -->
+<section class="kpi-grid kpi-3 panel mb-6" aria-label="Ringkasan pengajuan">
+  <div class="kpi">
+    <p class="kpi-label">Menunggu</p>
+    <p class="kpi-value <?= count($menunggu) > 0 ? 'is-warn' : '' ?>"><?= count($menunggu) ?></p>
+    <p class="kpi-note"><?= count($menunggu) > 0 ? 'Perlu disetujui atau ditolak' : 'Tidak ada yang menunggu' ?></p>
   </div>
-  <div class="glass rounded-2xl p-4 border-l-4 border-emerald-500">
-    <p class="text-[9px] font-black uppercase tracking-widest text-white/30 mb-1">Disetujui</p>
-    <p class="text-2xl font-black text-emerald-400"><?= count($disetujui) ?></p>
+  <div class="kpi">
+    <p class="kpi-label">Disetujui</p>
+    <p class="kpi-value"><?= count($disetujui) ?></p>
+    <p class="kpi-note">Sudah jadi kontrak</p>
   </div>
-  <div class="glass rounded-2xl p-4 border-l-4 border-red-500">
-    <p class="text-[9px] font-black uppercase tracking-widest text-white/30 mb-1">Ditolak</p>
-    <p class="text-2xl font-black text-red-400"><?= count($ditolak) ?></p>
+  <div class="kpi">
+    <p class="kpi-label">Ditolak</p>
+    <p class="kpi-value"><?= count($ditolak) ?></p>
+    <p class="kpi-note">Pengajuan tidak diproses</p>
   </div>
-</div>
+</section>
 
 <!-- Filter Tabs -->
 <div class="flex flex-wrap gap-2 mb-5">
