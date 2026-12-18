@@ -10,3 +10,4 @@ database/*.sql
 # File yang diunggah penyewa (bukti pembayaran, dll) — jangan ikut ter-commit
 uploads/bukti_pembayaran/*
 !uploads/bukti_pembayaran/.gitkeep
+assets/css/style.cadangan.css

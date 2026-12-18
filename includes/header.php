@@ -24,5 +24,15 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="<?= $assetBase ?? '' ?>assets/css/style.css?v=<?= substr((string) @md5_file(__DIR__ . '/../assets/css/style.css'), 0, 10) ?>"/>
+  <?php
+    // FTP InfinityFree kadang menghasilkan file kosong saat upload. Deploy juga
+    // mengunggah salinan "style.cadangan.css"; kalau style.css di server kosong
+    // atau terpotong (lebih kecil dari cadangan), halaman memakai salinan cadangan.
+    $fsCssDir  = __DIR__ . '/../assets/css/';
+    $fsCssFile = 'style.css';
+    if ((int) @filesize($fsCssDir . 'style.cadangan.css') > (int) @filesize($fsCssDir . 'style.css')) {
+        $fsCssFile = 'style.cadangan.css';
+    }
+  ?>
+  <link rel="stylesheet" href="<?= $assetBase ?? '' ?>assets/css/<?= $fsCssFile ?>?v=<?= substr((string) @md5_file($fsCssDir . $fsCssFile), 0, 10) ?>"/>
 </head>

@@ -12,6 +12,11 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
+      # Salinan cadangan CSS (tidak disimpan di git). includes/header.php memakai
+      # salinan ini kalau style.css di server kosong/terpotong karena FTP bermasalah.
+      - name: Buat salinan cadangan style.css
+        run: cp assets/css/style.css assets/css/style.cadangan.css
+
       # FTP InfinityFree kadang putus ("Timeout (data socket)") sehingga file bisa
       # terunggah setengah. Karena itu: batas waktu dipanjangkan (2 menit) dan upload
       # diulang otomatis sampai 3 kali. Percobaan yang gagal tidak menyimpan file
