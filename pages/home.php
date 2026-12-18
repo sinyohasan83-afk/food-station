@@ -3,6 +3,10 @@
 if (!defined('FS_APP')) { http_response_code(403); exit('Akses langsung tidak diizinkan.'); }
 require_once __DIR__ . '/../includes/db.php';
 
+const HOME_BULAN_PENDEK = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const HOME_BULAN        = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const HOME_HARI         = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+
 $stats = [
     'gudang' => ['tersedia' => 0, 'total' => 0, 'terisi' => 0],
     'toko'   => ['tersedia' => 0, 'total' => 0, 'terisi' => 0],
@@ -10,19 +14,21 @@ $stats = [
 ];
 $totalPenyewa = 0;
 $kontrakAktif = 0;
-$revenueBulan = 0;
+$tagihanBulan = 0;
+$lunasBulan   = 0;
+$terlambat    = [];
+$jumlahTerlambat = 0;
+$pengajuanMenunggu = 0;
+$pesanBelumDibaca  = 0;
 $aktivitas = [];
-$revenueChart = array_fill(0, 6, 0);
-$revenueLabels = [];
+$chartNilai = array_fill(0, 6, 0);
+$chartLabel = [];
 
 if ($pdo) {
     try {
         $catMap = [1 => 'gudang', 2 => 'toko', 3 => 'kantin'];
-        $stmt = $pdo->query("
-            SELECT kategori_id, COUNT(*) total,
-                   SUM(status='Terisi') terisi, SUM(status='Kosong') tersedia
-            FROM units GROUP BY kategori_id
-        ");
+        $stmt = $pdo->query("SELECT kategori_id, COUNT(*) total, SUM(status='Terisi') terisi, SUM(status='Kosong') tersedia
+                             FROM units GROUP BY kategori_id");
         foreach ($stmt->fetchAll() as $row) {
             $key = $catMap[$row['kategori_id']] ?? null;
             if ($key) {
@@ -30,231 +36,216 @@ if ($pdo) {
             }
         }
 
-        $totalPenyewa = (int)$pdo->query("SELECT COUNT(*) c FROM penyewa")->fetch()['c'];
-        $kontrakAktif = (int)$pdo->query("SELECT COUNT(*) c FROM kontrak WHERE status = 'Aktif'")->fetch()['c'];
-        $revenueBulan = (int)$pdo->query("
-            SELECT COALESCE(SUM(nominal),0) c FROM tagihan
-            WHERE periode_bulan = MONTH(CURDATE()) AND periode_tahun = YEAR(CURDATE())
-        ")->fetch()['c'];
+        $totalPenyewa = (int)$pdo->query("SELECT COUNT(*) FROM penyewa")->fetchColumn();
+        $kontrakAktif = (int)$pdo->query("SELECT COUNT(*) FROM kontrak WHERE status = 'Aktif'")->fetchColumn();
 
-        $aktStmt = $pdo->query("SELECT * FROM aktivitas_log ORDER BY created_at DESC LIMIT 6");
-        $aktivitas = $aktStmt->fetchAll();
+        $bulanIni = $pdo->query("SELECT COALESCE(SUM(nominal),0) total, COALESCE(SUM(CASE WHEN status='Lunas' THEN nominal END),0) lunas
+                                 FROM tagihan WHERE periode_bulan = MONTH(CURDATE()) AND periode_tahun = YEAR(CURDATE())")->fetch();
+        $tagihanBulan = (int)$bulanIni['total'];
+        $lunasBulan   = (int)$bulanIni['lunas'];
 
+        $jumlahTerlambat = (int)$pdo->query("SELECT COUNT(*) FROM tagihan WHERE status <> 'Lunas' AND tanggal_jatuh_tempo < CURDATE()")->fetchColumn();
+        $terlambat = $pdo->query("
+            SELECT t.nomor, t.nominal, t.tanggal_jatuh_tempo, DATEDIFF(CURDATE(), t.tanggal_jatuh_tempo) hari,
+                   p.nama, u.kode AS kode_unit
+            FROM tagihan t
+            JOIN penyewa p ON p.id = t.penyewa_id
+            JOIN units u   ON u.id = t.unit_id
+            WHERE t.status <> 'Lunas' AND t.tanggal_jatuh_tempo < CURDATE()
+            ORDER BY t.tanggal_jatuh_tempo ASC LIMIT 5")->fetchAll();
+
+        $pengajuanMenunggu = (int)$pdo->query("SELECT COUNT(*) FROM booking_requests WHERE status = 'Menunggu'")->fetchColumn();
+        $pesanBelumDibaca  = (int)$pdo->query("SELECT COUNT(*) FROM pesan WHERE pengirim = 'tenant' AND is_read = 0")->fetchColumn();
+
+        $aktivitas = $pdo->query("SELECT * FROM aktivitas_log ORDER BY created_at DESC LIMIT 7")->fetchAll();
+
+        $rev = $pdo->prepare("SELECT COALESCE(SUM(nominal),0) FROM tagihan WHERE periode_bulan = ? AND periode_tahun = ?");
         for ($i = 5; $i >= 0; $i--) {
-            $ts = strtotime("-$i months");
-            $bulan = (int)date('n', $ts);
-            $tahun = (int)date('Y', $ts);
-            $revenueLabels[] = date('M', $ts);
-            $rev = $pdo->prepare("SELECT COALESCE(SUM(nominal),0) c FROM tagihan WHERE periode_bulan=? AND periode_tahun=?");
-            $rev->execute([$bulan, $tahun]);
-            $revenueChart[5 - $i] = (int)round(((int)$rev->fetch()['c']) / 1000000);
+            $ts = strtotime(date('Y-m-01') . " -$i months");
+            $rev->execute([(int)date('n', $ts), (int)date('Y', $ts)]);
+            $chartLabel[] = HOME_BULAN_PENDEK[(int)date('n', $ts) - 1];
+            $chartNilai[5 - $i] = (int)$rev->fetchColumn();
         }
     } catch (PDOException $e) {
-        // biarkan default nol jika query gagal
+        error_log('[home] ' . $e->getMessage());
     }
 }
 
-$totalUnit   = $stats['gudang']['total'] + $stats['toko']['total'] + $stats['kantin']['total'];
-$totalTerisi = $stats['gudang']['terisi'] + $stats['toko']['terisi'] + $stats['kantin']['terisi'];
-$totalTersedia = $totalUnit - $totalTerisi;
+$totalUnit     = $stats['gudang']['total'] + $stats['toko']['total'] + $stats['kantin']['total'];
+$totalTerisi   = $stats['gudang']['terisi'] + $stats['toko']['terisi'] + $stats['kantin']['terisi'];
+$totalTersedia = $stats['gudang']['tersedia'] + $stats['toko']['tersedia'] + $stats['kantin']['tersedia'];
+$persenHunian  = $totalUnit > 0 ? (int)round($totalTerisi / $totalUnit * 100) : 0;
+
+$rp = fn(int $n) => 'Rp ' . number_format($n, 0, ',', '.');
+$tglIndo = function (string $tgl, bool $jam = false): string {
+    $ts = strtotime($tgl);
+    return date('j', $ts) . ' ' . HOME_BULAN_PENDEK[(int)date('n', $ts) - 1] . ($jam ? ', ' . date('H.i', $ts) : ' ' . date('Y', $ts));
+};
+
+// Tanggal hari ini menurut waktu Indonesia (WIB), apa pun zona waktu server
+$sekarang = new DateTime('now', new DateTimeZone('Asia/Jakarta'));
+$hariIni  = HOME_HARI[(int)$sekarang->format('w')] . ', ' . $sekarang->format('j') . ' '
+          . HOME_BULAN[(int)$sekarang->format('n') - 1] . ' ' . $sekarang->format('Y');
+$namaUser = $_SESSION['username'] ?? 'Administrator';
+$namaBulanIni = HOME_BULAN[(int)$sekarang->format('n') - 1];
+
+$adaTindakan = $jumlahTerlambat > 0 || $pengajuanMenunggu > 0 || $pesanBelumDibaca > 0;
 ?>
 
-<!-- Page Header -->
-<div class="mb-8">
-  <p class="text-white/30 text-xs font-semibold uppercase tracking-widest mb-1">Dashboard</p>
-  <h1 class="text-2xl sm:text-3xl font-extrabold text-white">Ringkasan Operasional</h1>
-  <p class="text-white/35 text-sm mt-1">Selamat datang kembali, <?= htmlspecialchars($_SESSION['username'] ?? 'Administrator') ?>. Berikut kondisi unit per hari ini.</p>
-</div>
-
-<!-- Stat Cards -->
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-  <!-- Total Penyewa -->
-  <div class="stat-card glass">
-    <div class="flex items-start justify-between mb-4">
-      <div class="w-11 h-11 rounded-2xl bg-indigo-500/20 flex items-center justify-center">
-        <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-      </div>
-    </div>
-    <p class="text-3xl font-black text-white" data-count="<?= $totalPenyewa ?>">0</p>
-    <p class="text-xs text-white/35 mt-1 font-semibold uppercase tracking-wide">Total Data Penyewa</p>
+<!-- Judul -->
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <p class="dash-date"><?= $hariIni ?></p>
+    <h1 class="dash-title">Halo, <?= htmlspecialchars($namaUser) ?></h1>
   </div>
-
-  <!-- Revenue -->
-  <div class="stat-card glass">
-    <div class="flex items-start justify-between mb-4">
-      <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 flex items-center justify-center">
-        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-      </div>
-    </div>
-    <p class="text-3xl font-black text-emerald-400"><?= number_format($revenueBulan / 1000000, 1, ',', '.') ?><span class="text-lg text-white/50 font-semibold">jt</span></p>
-    <p class="text-xs text-white/35 mt-1 font-semibold uppercase tracking-wide">Tagihan Bulan Ini</p>
-  </div>
-
-  <!-- Unit Tersedia -->
-  <div class="stat-card glass">
-    <div class="flex items-start justify-between mb-4">
-      <div class="w-11 h-11 rounded-2xl bg-amber-500/20 flex items-center justify-center">
-        <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-      </div>
-      <span class="badge badge-yellow">dari <?= $totalUnit ?></span>
-    </div>
-    <p class="text-3xl font-black text-amber-400" data-count="<?= $totalTersedia ?>">0</p>
-    <p class="text-xs text-white/35 mt-1 font-semibold uppercase tracking-wide">Unit Tersedia</p>
-  </div>
-
-  <!-- Kontrak Aktif -->
-  <div class="stat-card glass">
-    <div class="flex items-start justify-between mb-4">
-      <div class="w-11 h-11 rounded-2xl bg-pink-500/20 flex items-center justify-center">
-        <svg class="w-5 h-5 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-      </div>
-      <span class="badge" style="background:rgba(236,72,153,0.15);color:#f472b6;">Aktif</span>
-    </div>
-    <p class="text-3xl font-black text-pink-400" data-count="<?= $kontrakAktif ?>">0</p>
-    <p class="text-xs text-white/35 mt-1 font-semibold uppercase tracking-wide">Kontrak Berjalan</p>
+  <div class="flex flex-wrap gap-2">
+    <a href="dashboard.php?page=pengajuan" class="btn">
+      Pengajuan sewa
+      <?php if ($pengajuanMenunggu > 0): ?><span class="btn-count"><?= $pengajuanMenunggu ?></span><?php endif; ?>
+    </a>
+    <a href="dashboard.php?page=scan_meter" class="btn btn-primary">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM14 14h2v2h-2z"/></svg>
+      Scan meteran
+    </a>
   </div>
 </div>
 
-<!-- Charts + Occupancy Row -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-8">
+<!-- Angka utama -->
+<section class="kpi-grid panel mb-6" aria-label="Ringkasan">
+  <div class="kpi">
+    <p class="kpi-label">Tagihan <?= $namaBulanIni ?></p>
+    <p class="kpi-value"><?= $rp($tagihanBulan) ?></p>
+    <p class="kpi-note num"><?= $rp($lunasBulan) ?> sudah lunas</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">Unit tersedia</p>
+    <p class="kpi-value"><?= $totalTersedia ?> <small>/ <?= $totalUnit ?></small></p>
+    <p class="kpi-note">Hunian <?= $persenHunian ?>%</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">Kontrak aktif</p>
+    <p class="kpi-value"><?= $kontrakAktif ?></p>
+    <p class="kpi-note"><?= $totalPenyewa ?> penyewa terdaftar</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">Tagihan terlambat</p>
+    <p class="kpi-value <?= $jumlahTerlambat > 0 ? 'is-danger' : '' ?>"><?= $jumlahTerlambat ?></p>
+    <p class="kpi-note"><?= $jumlahTerlambat > 0 ? 'Lewat jatuh tempo, belum lunas' : 'Semua tagihan tepat waktu' ?></p>
+  </div>
+</section>
 
-  <!-- Revenue Chart -->
-  <div class="lg:col-span-2 glass rounded-3xl p-6">
-    <div class="flex items-center justify-between mb-5">
+<!-- Grafik + hunian -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <section class="panel lg:col-span-2">
+    <div class="panel-head">
       <div>
-        <h3 class="font-bold text-sm text-white">Grafik Tagihan</h3>
-        <p class="text-xs text-white/30 mt-0.5">6 bulan terakhir (juta rupiah)</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
-        <span class="text-xs text-white/40">Tagihan</span>
+        <h2 class="panel-title">Tagihan per bulan</h2>
+        <p class="panel-sub">Total nominal yang ditagihkan, 6 bulan terakhir</p>
       </div>
     </div>
-    <div style="height:200px;">
-      <canvas id="revenueChart" data-labels="<?= htmlspecialchars(json_encode($revenueLabels)) ?>" data-values="<?= htmlspecialchars(json_encode($revenueChart)) ?>"></canvas>
+    <div class="panel-body">
+      <div style="height:220px">
+        <canvas id="revenueChart"
+                data-labels="<?= htmlspecialchars(json_encode($chartLabel)) ?>"
+                data-values="<?= htmlspecialchars(json_encode($chartNilai)) ?>"></canvas>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <!-- Occupancy Donut -->
-  <div class="glass rounded-3xl p-6 flex flex-col">
-    <h3 class="font-bold text-sm text-white mb-1">Tingkat Hunian</h3>
-    <p class="text-xs text-white/30 mb-4">Total <?= $totalTerisi ?>/<?= $totalUnit ?> unit terisi</p>
-    <div class="flex-1 flex items-center justify-center" style="min-height:140px">
-      <canvas id="occupancyChart" data-values="<?= htmlspecialchars(json_encode([
-        $stats['gudang']['terisi'], $stats['gudang']['tersedia'],
-        $stats['toko']['terisi'],   $stats['toko']['tersedia'],
-        $stats['kantin']['terisi'], $stats['kantin']['tersedia'],
-      ])) ?>"></canvas>
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">Hunian unit</h2>
+        <p class="panel-sub num"><?= $totalTerisi ?> dari <?= $totalUnit ?> unit terisi</p>
+      </div>
     </div>
-    <div class="mt-4 space-y-2">
-      <?php
-      $legends = [
-        ['Gudang Terisi', '#6366f1', $stats['gudang']['terisi'], max($stats['gudang']['total'], 1)],
-        ['Toko Terisi',   '#f59e0b', $stats['toko']['terisi'],   max($stats['toko']['total'], 1)],
-        ['Kantin Terisi', '#10b981', $stats['kantin']['terisi'],  max($stats['kantin']['total'], 1)],
-      ];
-      foreach ($legends as [$label, $color, $terisi, $total]):
-        $pct = round($terisi/$total*100);
+    <div class="panel-body space-y-5">
+      <?php foreach ([['Gudang', 'gudang', 'gudang'], ['Toko', 'toko', 'toko'], ['Kantin', 'kantin', 'kantin_gudang']] as [$label, $key, $link]):
+        $d = $stats[$key];
+        $pct = $d['total'] > 0 ? (int)round($d['terisi'] / $d['total'] * 100) : 0;
       ?>
         <div>
-          <div class="flex items-center justify-between text-xs mb-1">
-            <div class="flex items-center gap-1.5">
-              <span class="legend-dot" style="background:<?= $color ?>"></span>
-              <span class="text-white/50 font-medium"><?= $label ?></span>
-            </div>
-            <span class="font-bold text-white"><?= $terisi ?>/<?= $total ?></span>
+          <div class="flex items-baseline justify-between gap-3 mb-1.5">
+            <a href="dashboard.php?page=<?= $link ?>" class="row-title hover:underline"><?= $label ?></a>
+            <span class="num text-[13px]" style="color:var(--text-secondary)"><?= $d['terisi'] ?>/<?= $d['total'] ?> terisi</span>
           </div>
-          <div class="progress-bar">
-            <div class="progress-fill" style="background:<?= $color ?>;width:0%" data-width="<?= $pct ?>"></div>
-          </div>
+          <div class="bar"><span style="width:<?= $pct ?>%"></span></div>
+          <p class="row-sub num mt-1"><?= $d['tersedia'] ?> kosong · <?= $pct ?>%</p>
         </div>
       <?php endforeach; ?>
     </div>
-  </div>
+  </section>
 </div>
 
-<!-- Log Aktivitas + Penyewa Jatuh Tempo -->
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-
-  <!-- Log Aktivitas -->
-  <div class="glass rounded-3xl p-6">
-    <div class="flex items-center gap-2 mb-5">
-      <span class="w-2 h-2 rounded-full bg-indigo-500 animate-ping"></span>
-      <h3 class="font-bold text-sm text-white uppercase tracking-wide">Log Aktivitas</h3>
-    </div>
-    <div class="space-y-3">
-      <?php if (empty($aktivitas)): ?>
-        <p class="text-center text-white/25 text-xs py-6">Belum ada aktivitas tercatat.</p>
-      <?php endif; ?>
-      <?php
-      $iconMap = [
-        'pembayaran'    => ['bg'=>'bg-emerald-500/15','text'=>'text-emerald-400','svg'=>'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>'],
-        'kontrak_baru'  => ['bg'=>'bg-indigo-500/15',  'text'=>'text-indigo-400', 'svg'=>'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>'],
-        'peringatan'    => ['bg'=>'bg-amber-500/15',   'text'=>'text-amber-400',  'svg'=>'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>'],
-        'perpanjangan'  => ['bg'=>'bg-sky-500/15',     'text'=>'text-sky-400',    'svg'=>'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>'],
-        'lainnya'       => ['bg'=>'bg-white/10',       'text'=>'text-white/50',   'svg'=>'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>'],
-      ];
-      foreach ($aktivitas as $a):
-        $ic = $iconMap[$a['tipe']] ?? $iconMap['lainnya'];
-      ?>
-        <div class="flex items-center gap-3 p-3 rounded-2xl hover:bg-white/3 transition-colors">
-          <div class="w-10 h-10 rounded-xl <?= $ic['bg'] ?> <?= $ic['text'] ?> flex items-center justify-center flex-shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><?= $ic['svg'] ?></svg>
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-sm font-bold text-white"><?= htmlspecialchars($a['judul']) ?></p>
-            <p class="text-xs text-white/35 truncate"><?= htmlspecialchars($a['keterangan'] ?? '') ?></p>
-          </div>
-          <span class="text-[10px] text-white/25 font-mono whitespace-nowrap"><?= date('d M, H:i', strtotime($a['created_at'])) ?></span>
-        </div>
-      <?php endforeach; ?>
-    </div>
-  </div>
-
-  <!-- Unit Availability per Kategori -->
-  <div class="glass rounded-3xl p-6">
-    <h3 class="font-bold text-sm text-white uppercase tracking-wide mb-5">Ketersediaan Unit</h3>
-    <div class="space-y-5">
-      <?php
-      $cats = [
-        ['label'=>'Gudang','data'=>$stats['gudang'],'link'=>'gudang','color'=>'bg-orange-500'],
-        ['label'=>'Toko',  'data'=>$stats['toko'],  'link'=>'toko',  'color'=>'bg-sky-500'],
-        ['label'=>'Kantin','data'=>$stats['kantin'],'link'=>'kantin_gudang','color'=>'bg-emerald-500'],
-      ];
-      foreach ($cats as $cat):
-        $d = $cat['data'];
-        $pct = $d['total'] > 0 ? round($d['terisi']/$d['total']*100) : 0;
-      ?>
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-white"><?= $cat['label'] ?></span>
-            </div>
-            <div class="flex items-center gap-3 text-xs">
-              <span class="text-white/35"><span class="text-white font-bold"><?= $d['terisi'] ?></span> terisi</span>
-              <span class="text-white/35"><span class="text-emerald-400 font-bold"><?= $d['tersedia'] ?></span> kosong</span>
-              <a href="dashboard.php?page=<?= $cat['link'] ?>" class="text-indigo-400 hover:text-indigo-300 font-semibold transition-colors">Lihat →</a>
-            </div>
-          </div>
-          <div class="progress-bar">
-            <div class="progress-fill <?= $cat['color'] ?>" style="width:0%" data-width="<?= $pct ?>"></div>
-          </div>
-          <p class="text-[10px] text-white/20 mt-1"><?= $pct ?>% terisi dari <?= $d['total'] ?> unit</p>
-        </div>
-      <?php endforeach; ?>
-    </div>
-
-    <div class="mt-6 pt-5 border-t border-white/5">
-      <div class="grid grid-cols-2 gap-3">
-        <a href="dashboard.php?page=penyewa" class="flex items-center justify-center gap-2 bg-indigo-600/15 hover:bg-indigo-600/25 border border-indigo-500/25 text-indigo-400 rounded-xl py-3 text-xs font-bold transition-all">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-          Data Penyewa
-        </a>
-        <a href="dashboard.php?page=pengajuan" class="flex items-center justify-center gap-2 bg-amber-600/15 hover:bg-amber-600/25 border border-amber-500/25 text-amber-400 rounded-xl py-3 text-xs font-bold transition-all">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-          Pengajuan Sewa
-        </a>
+<!-- Tindak lanjut + aktivitas -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">Perlu ditindaklanjuti</h2>
+        <p class="panel-sub"><?= $adaTindakan ? 'Diurutkan dari yang paling lama tertunda' : 'Tidak ada yang tertunda' ?></p>
       </div>
     </div>
-  </div>
+    <div>
+      <?php foreach ($terlambat as $t): ?>
+        <div class="row-item">
+          <span class="row-dot is-danger"></span>
+          <div class="flex-1 min-w-0">
+            <p class="row-title truncate"><?= htmlspecialchars($t['nama']) ?> · <?= htmlspecialchars($t['kode_unit']) ?></p>
+            <p class="row-sub num">Jatuh tempo <?= $tglIndo($t['tanggal_jatuh_tempo']) ?> · <?= $rp((int)$t['nominal']) ?></p>
+          </div>
+          <span class="tag tag-danger"><?= (int)$t['hari'] ?> hari</span>
+        </div>
+      <?php endforeach; ?>
+      <?php if ($jumlahTerlambat > count($terlambat)): ?>
+        <div class="row-item"><a href="dashboard.php?page=tagihan" class="link">Lihat <?= $jumlahTerlambat - count($terlambat) ?> tagihan terlambat lainnya</a></div>
+      <?php endif; ?>
+      <?php if ($pengajuanMenunggu > 0): ?>
+        <div class="row-item">
+          <span class="row-dot is-warn"></span>
+          <div class="flex-1 min-w-0">
+            <p class="row-title"><?= $pengajuanMenunggu ?> pengajuan sewa menunggu persetujuan</p>
+          </div>
+          <a href="dashboard.php?page=pengajuan" class="link">Tinjau</a>
+        </div>
+      <?php endif; ?>
+      <?php if ($pesanBelumDibaca > 0): ?>
+        <div class="row-item">
+          <span class="row-dot is-brand"></span>
+          <div class="flex-1 min-w-0">
+            <p class="row-title"><?= $pesanBelumDibaca ?> pesan penyewa belum dibaca</p>
+          </div>
+          <a href="dashboard.php?page=pesan" class="link">Buka</a>
+        </div>
+      <?php endif; ?>
+      <?php if (!$adaTindakan): ?>
+        <p class="empty-note">Tagihan, pengajuan, dan pesan sudah tertangani semua.</p>
+      <?php endif; ?>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">Aktivitas terbaru</h2>
+        <p class="panel-sub">Dicatat otomatis oleh sistem</p>
+      </div>
+    </div>
+    <div>
+      <?php if (empty($aktivitas)): ?>
+        <p class="empty-note">Belum ada aktivitas tercatat.</p>
+      <?php endif; ?>
+      <?php foreach ($aktivitas as $a): ?>
+        <div class="row-item">
+          <div class="flex-1 min-w-0">
+            <p class="row-title"><?= htmlspecialchars($a['judul']) ?></p>
+            <?php if (!empty($a['keterangan'])): ?>
+              <p class="row-sub truncate"><?= htmlspecialchars($a['keterangan']) ?></p>
+            <?php endif; ?>
+          </div>
+          <span class="row-time"><?= $tglIndo($a['created_at'], true) ?></span>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </section>
 </div>

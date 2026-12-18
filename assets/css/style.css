@@ -599,9 +599,9 @@ body.light .badge-sky    { background: rgba(14,165,233,0.12); color: #0284c7; }
     max-width: 82vw !important;
     transform: translateX(-100%) !important;
     transition: transform 0.3s ease !important;
-    box-shadow: 20px 0 60px -10px rgba(0,0,0,0.6);
   }
-  .sidebar.open { transform: translateX(0) !important; }
+  /* Bayangan hanya saat menu terbuka (sebelumnya tetap terlihat di tepi kiri layar) */
+  .sidebar.open { transform: translateX(0) !important; box-shadow: 20px 0 60px -10px rgba(0,0,0,0.6); }
   .login-card { padding: 32px 24px; }
 }
 
@@ -673,3 +673,211 @@ body.light .tg-scan-btn { background: rgba(101,163,13,0.12); color: #4d7c0f; bor
   .chat-box-admin  { height: calc(100vh - 260px); min-height: 420px; }
   .chat-box-tenant { height: calc(100vh - 430px); min-height: 340px; }
 }
+
+/* ======================================================================
+   AREA ADMIN — tampilan v3 (body.app-shell)
+   Palet netral + hijau Food Station, panel solid tanpa blur, huruf IBM Plex Sans.
+   Halaman login & portal penyewa belum memakai ini.
+   ====================================================================== */
+body.app-shell {
+  --brand:        #0b7a3e;
+  --brand-strong: #086132;
+  --brand-text:   #5cc48a;
+  --brand-soft:   rgba(11,122,62,0.16);
+  --gold:         #c9962b;
+  --danger:       #f06b6b;
+  --danger-soft:  rgba(240,107,107,0.13);
+  --warn:         #e0a33a;
+
+  --bg-base:          #121514;
+  --bg-surface:       #191d1b;
+  --bg-surface-mid:   #1e2320;
+  --bg-surface-hover: #222825;
+  --bg-input:         #151917;
+  --bg-input-focus:   #171c19;
+  --bg-table-head:    #1c211e;
+  --bg-table-hover:   #1d2220;
+  --bg-navbar:        #151917;
+  --bg-sidebar:       #151917;
+  --bg-notif:         #1b201d;
+  --bg-toast:         #1b201d;
+  --bg-progress:      #2a302c;
+
+  --text-primary:   #e8ebe8;
+  --text-secondary: #a9b1ab;
+  --text-muted:     #78817a;
+  --text-label:     #8b938d;
+
+  --border:         #272d29;
+  --border-mid:     #323933;
+  --border-navbar:  #252b27;
+  --border-sidebar: #232925;
+  --border-input:   #323933;
+  --border-notif:   #2d342f;
+  --shadow-card:    none;
+
+  --accent:        #0b7a3e;
+  --accent-hover:  #086132;
+  --accent-muted:  rgba(11,122,62,0.16);
+  --accent-border: rgba(11,122,62,0.35);
+
+  --sidebar-text:        #a9b1ab;
+  --sidebar-active-bg:   rgba(11,122,62,0.16);
+  --sidebar-active-text: #e8ebe8;
+  --sidebar-active-bdr:  transparent;
+  --sidebar-label:       #6f7872;
+  --submenu-text:        #8b938d;
+  --notif-badge-bdr:     #151917;
+
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: var(--bg-base);
+  -webkit-font-smoothing: antialiased;
+}
+body.app-shell.light {
+  --brand-text:   #0b6a36;
+  --brand-soft:   rgba(11,122,62,0.09);
+  --danger:       #c93535;
+  --danger-soft:  rgba(201,53,53,0.08);
+  --warn:         #a8700f;
+
+  --bg-base:          #f3f4f1;
+  --bg-surface:       #ffffff;
+  --bg-surface-mid:   #ffffff;
+  --bg-surface-hover: #f5f6f3;
+  --bg-input:         #ffffff;
+  --bg-input-focus:   #ffffff;
+  --bg-table-head:    #f6f7f4;
+  --bg-table-hover:   #f8f9f6;
+  --bg-navbar:        #ffffff;
+  --bg-sidebar:       #fbfbf9;
+  --bg-notif:         #ffffff;
+  --bg-toast:         #ffffff;
+  --bg-progress:      #e6e9e4;
+
+  --text-primary:   #1b201c;
+  --text-secondary: #4f5852;
+  --text-muted:     #7f8781;
+  --text-label:     #6b736d;
+
+  --border:         #e2e5df;
+  --border-mid:     #d5d9d2;
+  --border-navbar:  #e2e5df;
+  --border-sidebar: #e6e8e3;
+  --border-input:   #d5d9d2;
+  --border-notif:   #e2e5df;
+  --shadow-card:    0 1px 2px rgba(20,30,24,0.05);
+
+  --sidebar-text:        #4f5852;
+  --sidebar-active-bg:   rgba(11,122,62,0.09);
+  --sidebar-active-text: #0b5f31;
+  --sidebar-label:       #8a928c;
+  --submenu-text:        #6b736d;
+  --notif-badge-bdr:     #ffffff;
+}
+
+/* Kartu kaca lama di halaman lain → panel solid */
+body.app-shell .glass,
+body.app-shell .glass-strong { backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.app-shell .navbar       { backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.app-shell .notif-dropdown { backdrop-filter: none; border-radius: 10px; }
+body.app-shell .notif-badge  { animation: none; }
+body.app-shell .logo-ring    { border: 0; padding: 0; }
+body.app-shell .stat-card::before { display: none; }
+body.app-shell .stat-card:hover   { transform: none; }
+
+/* Sidebar */
+body.app-shell .sidebar-label {
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+body.app-shell .sidebar-link {
+  position: relative; border: 0; border-radius: 7px;
+  padding: 8px 10px; font-size: 13.5px; font-weight: 500;
+}
+body.app-shell .sidebar-link:hover { transform: none; background: var(--bg-surface-hover); }
+body.app-shell .sidebar-link.active { font-weight: 600; }
+body.app-shell .sidebar-link.active::before {
+  content: ''; position: absolute; left: -16px; top: 7px; bottom: 7px;
+  width: 3px; border-radius: 0 3px 3px 0; background: var(--brand);
+}
+body.app-shell .sidebar-icon { width: 20px; height: 20px; border-radius: 0; color: var(--text-muted); }
+body.app-shell .sidebar-link.active .sidebar-icon { color: var(--brand-text); }
+body.app-shell .sidebar-count {
+  font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+  background: var(--bg-progress); color: var(--text-secondary); font-variant-numeric: tabular-nums;
+}
+body.app-shell .sidebar-count.is-alert { background: var(--brand); color: #fff; }
+body.app-shell .submenu-link:hover,
+body.app-shell .submenu-link.active { color: var(--brand-text); background: transparent; }
+
+/* ---------- Komponen ---------- */
+.num { font-variant-numeric: tabular-nums; }
+
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+}
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+}
+.panel-title { font-size: 14.5px; font-weight: 600; color: var(--text-primary); }
+.panel-sub   { font-size: 12.5px; color: var(--text-muted); margin-top: 1px; }
+.panel-body  { padding: 16px 18px; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px;
+  border-radius: 7px; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+  border: 1px solid var(--border-mid); background: var(--bg-surface); color: var(--text-primary);
+  transition: background .15s, border-color .15s;
+}
+.btn:hover { background: var(--bg-surface-hover); }
+.btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-primary:hover { background: var(--brand-strong); border-color: var(--brand-strong); }
+.btn .btn-count {
+  font-size: 11.5px; font-weight: 700; padding: 0 6px; border-radius: 999px; line-height: 18px;
+  background: var(--brand); color: #fff; font-variant-numeric: tabular-nums;
+}
+
+.link { color: var(--brand-text); font-weight: 600; font-size: 13px; }
+.link:hover { text-decoration: underline; }
+
+.tag {
+  display: inline-flex; align-items: center; font-size: 12px; font-weight: 600;
+  padding: 1px 8px; border-radius: 999px; background: var(--bg-progress); color: var(--text-secondary);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.tag-danger { background: var(--danger-soft); color: var(--danger); }
+
+.bar { height: 6px; border-radius: 3px; background: var(--bg-progress); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 3px; background: var(--brand); }
+
+.empty-note { padding: 26px 18px; text-align: center; font-size: 13px; color: var(--text-muted); }
+
+/* ---------- Beranda ---------- */
+.dash-date  { font-size: 13px; color: var(--text-muted); }
+.dash-title { font-size: 24px; font-weight: 700; letter-spacing: -0.015em; color: var(--text-primary); margin-top: 2px; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--border); border-radius: 10px; overflow: hidden; }
+@media (min-width: 1024px) { .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kpi { background: var(--bg-surface); padding: 16px 18px; min-width: 0; }
+.kpi-label { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.kpi-value {
+  margin-top: 6px; font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em;
+  color: var(--text-primary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.kpi-value small { font-size: 15px; font-weight: 600; color: var(--text-muted); letter-spacing: 0; }
+.kpi-value.is-danger { color: var(--danger); }
+.kpi-note { margin-top: 4px; font-size: 12.5px; color: var(--text-muted); }
+@media (max-width: 640px) { .kpi-value { font-size: 21px; } .kpi { padding: 14px; } }
+
+.row-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--border); }
+.row-item:first-child { border-top: 0; }
+.row-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+.row-sub   { font-size: 12.5px; color: var(--text-muted); margin-top: 1px; }
+.row-time  { font-size: 12px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row-dot   { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; background: var(--text-muted); }
+.row-dot.is-brand  { background: var(--brand-text); }
+.row-dot.is-danger { background: var(--danger); }
+.row-dot.is-warn   { background: var(--warn); }

@@ -40,7 +40,7 @@ $pageTitle = 'PT. Food Station — Dashboard';
 $assetBase = '';
 ?>
 <?php include 'includes/header.php'; ?>
-<body class="bg-hero min-h-screen">
+<body class="app-shell min-h-screen">
 <script>
   // Terapkan class 'light' ke body sebelum konten render (anti-flash lapis 2)
   (function(){
@@ -57,7 +57,7 @@ $assetBase = '';
 
   <!-- Main Content -->
   <main class="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
-    <div class="max-w-7xl mx-auto fade-up">
+    <div class="max-w-7xl mx-auto">
       <?php
       switch ($page) {
         case 'home':          include 'pages/home.php';   break;

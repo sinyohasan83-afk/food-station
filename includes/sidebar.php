@@ -24,7 +24,7 @@ if ($pdo) {
 <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
 <aside class="sidebar w-64 flex-shrink-0 flex flex-col gap-1 overflow-y-auto p-4" id="sidebar">
   <a href="dashboard.php?page=home" class="sidebar-link <?= $currentPage === 'home' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-indigo-500/20 text-indigo-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
     </span>
     <span>Beranda</span>
@@ -37,38 +37,38 @@ if ($pdo) {
   </div>
 
   <a href="dashboard.php?page=gudang" class="sidebar-link <?= $currentPage === 'gudang' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-orange-500/20 text-orange-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
     </span>
     <span>Gudang</span>
-    <span class="ml-auto sidebar-count bg-orange-500/20 text-orange-400" title="Unit tersedia"><?= $countGudang ?></span>
+    <span class="ml-auto sidebar-count" title="Unit tersedia"><?= $countGudang ?></span>
   </a>
 
   <a href="dashboard.php?page=toko" class="sidebar-link <?= $currentPage === 'toko' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-sky-500/20 text-sky-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
     </span>
     <span>Toko</span>
-    <span class="ml-auto sidebar-count bg-sky-500/20 text-sky-400" title="Unit tersedia"><?= $countToko ?></span>
+    <span class="ml-auto sidebar-count" title="Unit tersedia"><?= $countToko ?></span>
   </a>
 
   <!-- Kantin with submenu -->
   <div class="kantin-group">
     <button onclick="toggleKantin()" class="sidebar-link w-full <?= in_array($currentPage, ['kantin_gudang','kantin_toko']) ? 'active' : '' ?>">
-      <span class="sidebar-icon bg-emerald-500/20 text-emerald-400">
+      <span class="sidebar-icon">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
       </span>
       <span>Kantin</span>
-      <span class="ml-auto sidebar-count bg-emerald-500/20 text-emerald-400" title="Unit tersedia"><?= $countKantin ?></span>
+      <span class="ml-auto sidebar-count" title="Unit tersedia"><?= $countKantin ?></span>
       <svg id="kantinArrow" class="w-4 h-4 ml-1 text-white/30 transition-transform <?= in_array($currentPage, ['kantin_gudang','kantin_toko']) ? 'rotate-180' : '' ?>" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
     </button>
     <div id="kantinSub" class="submenu <?= in_array($currentPage, ['kantin_gudang','kantin_toko']) ? 'open' : '' ?>">
       <a href="dashboard.php?page=kantin_gudang" class="submenu-link <?= $currentPage === 'kantin_gudang' ? 'active' : '' ?>">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
+        <span class="w-1 h-1 rounded-full bg-current opacity-50 flex-shrink-0"></span>
         Area Pergudangan
       </a>
       <a href="dashboard.php?page=kantin_toko" class="submenu-link <?= $currentPage === 'kantin_toko' ? 'active' : '' ?>">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
+        <span class="w-1 h-1 rounded-full bg-current opacity-50 flex-shrink-0"></span>
         Area Pertokoan
       </a>
     </div>
@@ -81,48 +81,48 @@ if ($pdo) {
   </div>
 
   <a href="dashboard.php?page=pengajuan" class="sidebar-link <?= $currentPage === 'pengajuan' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-amber-500/20 text-amber-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
     </span>
     <span>Pengajuan Sewa</span>
     <?php if ($countPengajuan > 0): ?>
-      <span class="ml-auto sidebar-count bg-amber-500/20 text-amber-400"><?= $countPengajuan ?></span>
+      <span class="ml-auto sidebar-count is-alert"><?= $countPengajuan ?></span>
     <?php endif; ?>
   </a>
 
   <a href="dashboard.php?page=pesan" class="sidebar-link <?= $currentPage === 'pesan' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-teal-500/20 text-teal-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
     </span>
     <span>Pesan</span>
     <?php if ($countUnreadPesan > 0): ?>
-      <span class="ml-auto sidebar-count bg-teal-500/20 text-teal-400"><?= $countUnreadPesan ?></span>
+      <span class="ml-auto sidebar-count is-alert"><?= $countUnreadPesan ?></span>
     <?php endif; ?>
   </a>
 
   <a href="dashboard.php?page=tagihan" class="sidebar-link <?= $currentPage === 'tagihan' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-violet-500/20 text-violet-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
     </span>
     <span>Penagihan</span>
   </a>
 
   <a href="dashboard.php?page=penyewa" class="sidebar-link <?= $currentPage === 'penyewa' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-pink-500/20 text-pink-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
     </span>
     <span>Data Penyewa</span>
   </a>
 
   <a href="dashboard.php?page=scan_meter" class="sidebar-link <?= $currentPage === 'scan_meter' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-lime-500/20 text-lime-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7V5a1 1 0 011-1h2M17 4h2a1 1 0 011 1v2M20 17v2a1 1 0 01-1 1h-2M7 20H5a1 1 0 01-1-1v-2M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM14 14h2v2h-2z"/></svg>
     </span>
     <span>Scan Meteran</span>
   </a>
 
   <a href="dashboard.php?page=rekening" class="sidebar-link <?= $currentPage === 'rekening' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-cyan-500/20 text-cyan-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
     </span>
     <span>Rekening Perusahaan</span>
@@ -132,7 +132,7 @@ if ($pdo) {
     <div class="mx-3 my-3 border-t border-white/5"></div>
 
     <a href="dashboard.php?page=pengaturan" class="sidebar-link <?= $currentPage === 'pengaturan' ? 'active' : '' ?>">
-      <span class="sidebar-icon bg-slate-500/20 text-slate-300">
+      <span class="sidebar-icon">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
       </span>
       <span>Pengaturan</span>
@@ -141,9 +141,6 @@ if ($pdo) {
 
   <!-- Footer info -->
   <div class="mt-auto pt-4 border-t border-white/5 px-2">
-    <div class="bg-indigo-600/10 border border-indigo-500/20 rounded-2xl p-3 text-center">
-      <p class="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1">Versi Sistem</p>
-      <p class="text-xs text-white/50">v2.3 — 2026</p>
-    </div>
+    <p class="text-[11.5px]" style="color:var(--text-muted)">PT. Food Station · Sistem Manajemen Aset v2.3</p>
   </div>
 </aside>

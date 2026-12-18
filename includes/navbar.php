@@ -35,11 +35,11 @@ if ($pdo) {
     <a href="dashboard.php" class="flex items-center gap-3 group min-w-0">
       <div class="logo-ring flex-shrink-0">
         <img src="<?= $assetBase ?? '' ?>LOGO_FS.png" alt="Logo Food Station" class="h-9 w-auto object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
-        <div class="hidden w-9 h-9 rounded-full bg-indigo-600 items-center justify-center font-black text-sm">FS</div>
+        <div class="hidden w-9 h-9 rounded-lg items-center justify-center font-bold text-sm" style="background:#0b7a3e;color:#fff">FS</div>
       </div>
       <div class="leading-tight hidden sm:block truncate">
-        <p class="font-extrabold text-base text-white tracking-wide whitespace-nowrap">PT. Food Station</p>
-        <p class="text-[10px] text-indigo-400 font-bold tracking-[0.2em] uppercase whitespace-nowrap">Management System</p>
+        <p class="font-bold text-[15px] text-white whitespace-nowrap">PT. Food Station</p>
+        <p class="text-[12px] whitespace-nowrap" style="color:var(--text-muted)">Sistem Manajemen Aset</p>
       </div>
     </a>
   </div>
@@ -81,7 +81,7 @@ if ($pdo) {
       <!-- Dropdown -->
       <div id="notifBox" class="notif-dropdown hidden absolute right-0 mt-2 w-80">
         <div class="flex items-center justify-between mb-4">
-          <h4 class="text-xs font-bold text-white/70 uppercase tracking-widest">Notifikasi</h4>
+          <h4 class="text-sm font-semibold text-white">Tagihan lewat jatuh tempo</h4>
           <?php if (count($overdue) > 0): ?>
             <span class="text-[10px] font-bold bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full"><?= count($overdue) ?> belum dibayar</span>
           <?php endif; ?>
@@ -112,7 +112,7 @@ if ($pdo) {
     ?>
     <div class="relative" id="userToggle">
       <button onclick="toggleUser()" class="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-3 py-2 transition-all">
-        <div class="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-black"><?= htmlspecialchars($navUserInitial) ?></div>
+        <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold" style="background:var(--brand,#0b7a3e);color:#fff"><?= htmlspecialchars($navUserInitial) ?></div>
         <span class="hidden md:block text-sm font-semibold truncate max-w-[120px]"><?= htmlspecialchars($navUserNama) ?></span>
         <svg class="w-4 h-4 text-white/40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
       </button>

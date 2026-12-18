@@ -32,9 +32,10 @@ const ThemeEngine = {
       Object.values(Chart.instances || {}).forEach(chart => {
         if (chart.options.scales) {
           ['x','y'].forEach(ax => {
-            if (chart.options.scales[ax]) {
-              chart.options.scales[ax].grid  = { color: gridColor };
-              chart.options.scales[ax].ticks = { color: tickColor };
+            const sc = chart.options.scales[ax];
+            if (sc) {
+              sc.grid  = Object.assign({}, sc.grid,  { color: gridColor });
+              sc.ticks = Object.assign({}, sc.ticks, { color: tickColor });
             }
           });
         }
@@ -196,32 +197,50 @@ function closeBooking() {
 /* ===== Dashboard Chart (home page) ===== */
 function initRevenueChart() {
   const ctx = document.getElementById('revenueChart');
-  if (!ctx) return;
-  const labels = ctx.dataset.labels ? JSON.parse(ctx.dataset.labels) : ['Jan','Feb','Mar','Apr','Mei','Jun'];
-  const values = ctx.dataset.values ? JSON.parse(ctx.dataset.values) : [0,0,0,0,0,0];
+  if (!ctx || typeof Chart === 'undefined') return;
+  const labels = ctx.dataset.labels ? JSON.parse(ctx.dataset.labels) : [];
+  const values = ctx.dataset.values ? JSON.parse(ctx.dataset.values) : [];
+  const css    = getComputedStyle(document.body);
+  const brand  = css.getPropertyValue('--brand').trim() || '#0b7a3e';
+  const terang = document.body.classList.contains('light');
+  const rupiah = v => 'Rp ' + Number(v).toLocaleString('id-ID');
+  const ringkas = v => {
+    if (v >= 1e9) return (v / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' M';
+    if (v >= 1e6) return (v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
+    if (v >= 1e3) return (v / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 0 }) + ' rb';
+    return v;
+  };
   new Chart(ctx, {
-    type: 'line',
+    type: 'bar',
     data: {
       labels: labels,
       datasets: [{
-        label: 'Tagihan (juta)',
+        label: 'Tagihan',
         data: values,
-        fill: true,
-        backgroundColor: 'rgba(99,102,241,0.15)',
-        borderColor: '#6366f1',
-        borderWidth: 2.5,
-        pointBackgroundColor: '#6366f1',
-        pointRadius: 4,
-        tension: 0.4,
+        backgroundColor: brand,
+        hoverBackgroundColor: brand,
+        borderRadius: 4,
+        maxBarThickness: 38,
       }],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
+      animation: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          displayColors: false,
+          callbacks: { label: c => rupiah(c.parsed.y) },
+        },
+      },
       scales: {
-        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'rgba(255,255,255,0.4)', font:{size:11} } },
-        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'rgba(255,255,255,0.4)', font:{size:11}, callback: v => v+'jt' } },
+        x: { grid: { display: false, color: terang ? 'rgba(30,41,59,0.08)' : 'rgba(255,255,255,0.05)' },
+             ticks: { color: terang ? 'rgba(30,41,59,0.55)' : 'rgba(255,255,255,0.45)', font: { size: 12 } } },
+        y: { beginAtZero: true,
+             grid: { color: terang ? 'rgba(30,41,59,0.08)' : 'rgba(255,255,255,0.05)' },
+             border: { display: false },
+             ticks: { color: terang ? 'rgba(30,41,59,0.55)' : 'rgba(255,255,255,0.45)', font: { size: 12 }, maxTicksLimit: 5, callback: ringkas } },
       },
     },
   });
