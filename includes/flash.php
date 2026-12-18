@@ -1,4 +1,5 @@
 <?php
+// rev 2026-12-18c: unggah ulang penuh
 // Helper flash message: simpan pesan singkat di session, tampilkan sekali via showToast() lalu hilang.
 
 function flash_redirect(string $url, string $type, string $message): void {

@@ -1,4 +1,5 @@
 <?php
+// rev 2026-12-18c: unggah ulang penuh
 $configFile = __DIR__ . '/db.config.php';
 if (!file_exists($configFile)) {
     die('Konfigurasi database tidak ditemukan. Salin includes/db.config.example.php menjadi includes/db.config.php lalu isi kredensialnya.');

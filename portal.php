@@ -1,4 +1,5 @@
 <?php
+// rev 2026-12-18c: unggah ulang penuh
 define('FS_APP', true);
 if (session_status() === PHP_SESSION_NONE) session_start();
 require_once 'includes/db.php'; // juga memvalidasi ulang sesi (akun nonaktif langsung keluar)
