@@ -23,6 +23,49 @@ if ($pdo) {
 ?>
 <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
 <aside class="sidebar w-64 flex-shrink-0 flex flex-col gap-1 overflow-y-auto p-4" id="sidebar">
+  <!-- Logo (desktop; di HP logo ada di bar atas) -->
+  <a href="dashboard.php" class="sidebar-brand hidden md:flex">
+    <img src="<?= $assetBase ?? '' ?>LOGO_FS.png" alt="Logo Food Station" class="h-9 w-auto object-contain flex-shrink-0">
+    <span class="min-w-0">
+      <span class="sidebar-brand-title">PT. Food Station</span>
+      <span class="sidebar-brand-sub">Sistem Manajemen Aset</span>
+    </span>
+  </a>
+
+  <!-- Pencarian -->
+  <form action="search.php" method="GET" class="sidebar-search" role="search">
+    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+    <input type="text" name="q" placeholder="Cari unit atau penyewa…" value="<?= htmlspecialchars($_GET['q'] ?? '') ?>" aria-label="Cari unit atau penyewa">
+  </form>
+
+  <!-- Notifikasi: tagihan lewat jatuh tempo -->
+  <?php $sbOverdue = $overdue ?? []; ?>
+  <details class="sidebar-notif">
+    <summary class="sidebar-link">
+      <span class="sidebar-icon">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+      </span>
+      <span>Notifikasi</span>
+      <?php if (count($sbOverdue) > 0): ?>
+        <span class="ml-auto sidebar-count is-danger" title="Tagihan lewat jatuh tempo"><?= count($sbOverdue) ?></span>
+      <?php endif; ?>
+      <svg class="sidebar-notif-arrow w-4 h-4 <?= count($sbOverdue) > 0 ? 'ml-1' : 'ml-auto' ?>" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+    </summary>
+    <div class="sidebar-notif-body">
+      <p class="sidebar-notif-title">Tagihan lewat jatuh tempo</p>
+      <?php if (empty($sbOverdue)): ?>
+        <p class="sidebar-notif-empty">Tidak ada. Semua tagihan masih aman.</p>
+      <?php else: foreach ($sbOverdue as $o): ?>
+        <div class="sidebar-notif-item">
+          <p class="font-semibold truncate"><?= htmlspecialchars($o['nama']) ?></p>
+          <p class="truncate"><?= htmlspecialchars($o['unit']) ?> · jatuh tempo <?= htmlspecialchars(date('d/m/Y', strtotime($o['jatuhTempo']))) ?></p>
+        </div>
+      <?php endforeach; endif; ?>
+      <a href="dashboard.php?page=tagihan" class="sidebar-notif-more">Buka Penagihan</a>
+    </div>
+  </details>
+
+  <div class="mx-3 my-3 border-t border-white/5"></div>
   <a href="dashboard.php?page=home" class="sidebar-link <?= $currentPage === 'home' ? 'active' : '' ?>">
     <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
@@ -143,6 +186,18 @@ if ($pdo) {
   <div class="mx-3 my-3 border-t border-white/5"></div>
   <div class="px-3 pb-1">
     <p class="sidebar-label">Akun</p>
+  </div>
+  <?php
+    $sbNama  = $_SESSION['username'] ?? 'Admin';
+    $sbEmail = $_SESSION['user_email'] ?? '';
+    $sbRole  = ($_SESSION['user_role'] ?? '') === 'superadmin' ? 'Superadmin' : 'Admin';
+  ?>
+  <div class="sidebar-user">
+    <span class="sidebar-avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($sbNama, 0, 1))) ?></span>
+    <span class="min-w-0">
+      <span class="sidebar-user-name"><?= htmlspecialchars($sbNama) ?></span>
+      <span class="sidebar-user-sub"><?= htmlspecialchars($sbEmail ?: $sbRole) ?></span>
+    </span>
   </div>
   <a href="dashboard.php?page=profil" class="sidebar-link <?= $currentPage === 'profil' ? 'active' : '' ?>">
     <span class="sidebar-icon">

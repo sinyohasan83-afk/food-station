@@ -32,6 +32,15 @@ if ($pdo) {
 ?>
 <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
 <aside class="sidebar w-64 flex-shrink-0 flex flex-col gap-1 overflow-y-auto p-4" id="sidebar">
+  <!-- Logo (desktop; di HP logo ada di bar atas) -->
+  <a href="portal.php" class="sidebar-brand hidden md:flex">
+    <img src="<?= $assetBase ?? '' ?>LOGO_FS.png" alt="Logo Food Station" class="h-9 w-auto object-contain flex-shrink-0">
+    <span class="min-w-0">
+      <span class="sidebar-brand-title">PT. Food Station</span>
+      <span class="sidebar-brand-sub">Portal Penyewa</span>
+    </span>
+  </a>
+  <div class="mx-3 mb-2 border-t border-white/5 hidden md:block"></div>
 
   <a href="portal.php?page=home" class="sidebar-link <?= $currentPage === 'home' ? 'active' : '' ?>">
     <span class="sidebar-icon">
@@ -123,6 +132,17 @@ if ($pdo) {
   <div class="mx-3 my-3 border-t border-white/5"></div>
   <div class="px-3 pb-1">
     <p class="sidebar-label">Akun</p>
+  </div>
+  <?php
+    $sbNama = $_SESSION['tenant_nama'] ?? 'Penyewa';
+    $sbUser = $_SESSION['tenant_username'] ?? '';
+  ?>
+  <div class="sidebar-user">
+    <span class="sidebar-avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($sbNama, 0, 1))) ?></span>
+    <span class="min-w-0">
+      <span class="sidebar-user-name"><?= htmlspecialchars($sbNama) ?></span>
+      <span class="sidebar-user-sub"><?= $sbUser !== '' ? '@' . htmlspecialchars($sbUser) : 'Penyewa' ?></span>
+    </span>
   </div>
   <a href="portal.php?page=profil" class="sidebar-link <?= $currentPage === 'profil' ? 'active' : '' ?>">
     <span class="sidebar-icon">
