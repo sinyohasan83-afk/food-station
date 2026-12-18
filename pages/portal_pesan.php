@@ -158,7 +158,7 @@ function showFilePreview() {
   const input = document.getElementById('fileInput');
   const preview = document.getElementById('filePreview');
   if (input.files && input.files[0]) {
-    document.getElementById('filePreviewName').textContent = '📎 ' + input.files[0].name;
+    document.getElementById('filePreviewName').textContent = 'Lampiran: ' + input.files[0].name;
     preview.classList.remove('hidden');
     preview.classList.add('flex');
   }

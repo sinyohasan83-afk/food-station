@@ -39,7 +39,7 @@ if ($pdo) {
 <?php endif; ?>
 
 <div class="mb-6 bg-amber-500/8 border border-amber-500/20 rounded-2xl px-5 py-4 text-xs text-amber-300/80">
-  ⚠️ Rekening dengan atas nama "GANTI DENGAN REKENING ASLI" adalah data contoh. Segera edit dengan nomor rekening asli perusahaan sebelum digunakan.
+  Rekening dengan atas nama "GANTI DENGAN REKENING ASLI" adalah data contoh. Segera edit dengan nomor rekening asli perusahaan sebelum digunakan.
 </div>
 
 <div class="glass rounded-3xl overflow-hidden">

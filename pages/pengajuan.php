@@ -187,7 +187,7 @@ $ditolak   = array_filter($rows, fn($r) => $r['status'] === 'Ditolak');
 
       <div class="flex gap-3 pt-2">
         <button type="button" onclick="closeApproveModal()" class="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-sm py-3 rounded-xl transition-all">Batal</button>
-        <button type="submit" class="flex-1 login-btn py-3" style="background:linear-gradient(135deg,#059669,#10b981);font-size:12px;">Setujui &amp; Buat Kontrak</button>
+        <button type="submit" class="flex-1 login-btn py-3">Setujui &amp; Buat Kontrak</button>
       </div>
     </form>
   </div>
@@ -209,7 +209,7 @@ $ditolak   = array_filter($rows, fn($r) => $r['status'] === 'Ditolak');
       </div>
       <div class="flex gap-3 pt-2">
         <button type="button" onclick="closeRejectModal()" class="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-sm py-3 rounded-xl transition-all">Batal</button>
-        <button type="submit" class="flex-1 login-btn py-3" style="background:linear-gradient(135deg,#dc2626,#ef4444);font-size:12px;">Tolak Pengajuan</button>
+        <button type="submit" class="flex-1 login-btn is-danger py-3">Tolak Pengajuan</button>
       </div>
     </form>
   </div>

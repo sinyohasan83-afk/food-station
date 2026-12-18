@@ -84,7 +84,7 @@ $pageTitle  = 'PT. Food Station — Login';
 $assetBase  = '';
 ?>
 <?php include 'includes/header.php'; ?>
-<body class="bg-hero">
+<body class="app-shell">
 
 <!-- Tombol ganti tema di halaman login -->
 <button onclick="toggleTheme()" data-theme-toggle
@@ -109,10 +109,10 @@ $assetBase  = '';
         <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-indigo-600/15 border border-indigo-500/25 mb-4 mx-auto">
           <img src="LOGO_FS.png" alt="Logo" class="h-14 w-auto object-contain"
                onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
-          <span style="display:none;font-size:32px;font-weight:900;color:#818cf8">FS</span>
+          <span style="display:none;font-size:32px;font-weight:700;color:#0b7a3e">FS</span>
         </div>
         <h1 class="text-2xl font-extrabold tracking-widest uppercase text-white mb-1">Food Station</h1>
-        <p class="text-white/40 text-sm">Management & Leasing System</p>
+        <p class="text-white/40 text-sm">Sistem Manajemen &amp; Penyewaan Aset</p>
       </div>
 
       <!-- Stats Row -->

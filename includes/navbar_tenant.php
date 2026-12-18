@@ -16,7 +16,7 @@ $initials = mb_strtoupper(mb_substr($tenantNama, 0, 1));
       <div class="logo-ring flex-shrink-0">
         <img src="<?= $assetBase ?? '' ?>LOGO_FS.png" alt="Logo Food Station" class="h-9 w-auto object-contain"
              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
-        <div class="hidden w-9 h-9 rounded-full bg-indigo-600 items-center justify-center font-black text-sm">FS</div>
+        <div class="hidden w-9 h-9 rounded-lg items-center justify-center font-bold text-sm" style="background:#0b7a3e;color:#fff">FS</div>
       </div>
       <div class="leading-tight hidden sm:block truncate">
         <p class="font-extrabold text-base text-white tracking-wide whitespace-nowrap">PT. Food Station</p>

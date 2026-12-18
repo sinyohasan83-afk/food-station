@@ -502,12 +502,12 @@ function closeTagihanModal() {
           <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Pemakaian Listrik (kWh)</label>
           <div class="relative">
             <input type="number" name="pemakaian_listrik_kwh" id="tg_pemakaian_listrik" step="0.01" min="0" placeholder="0" oninput="recalcGrandTotal()" class="login-input" style="font-size:13px;padding-right:92px"/>
-            <button type="button" onclick="bukaScanTagihan('listrik')" title="Scan QR meteran listrik" class="tg-scan-btn absolute right-2 top-1/2 -translate-y-1/2">📷 Scan</button>
+            <button type="button" onclick="bukaScanTagihan('listrik')" title="Scan QR meteran listrik" class="tg-scan-btn absolute right-2 top-1/2 -translate-y-1/2">Scan</button>
           </div>
           <p class="text-[10px] text-white/30 mt-2">Tarif <?= $fmtRp($tarif['tarif_listrik_kwh']) ?>/kWh · beban <?= $fmtRp($tarif['beban_listrik']) ?></p>
           <p class="text-xs font-semibold text-white/60 mt-1" id="tg_rincian_listrik">Tidak ada pemakaian = Rp 0</p>
           <?php if ($tarif['tarif_listrik_kwh'] <= 0): ?>
-            <p class="text-[10px] font-bold text-amber-400 mt-2">⚠ Tarif belum diatur, hubungi Superadmin.</p>
+            <p class="text-[10px] font-bold text-amber-400 mt-2">Tarif belum diatur, hubungi Superadmin.</p>
           <?php endif; ?>
         </div>
 
@@ -515,12 +515,12 @@ function closeTagihanModal() {
           <label class="block text-[10px] font-bold uppercase tracking-widest text-white/35 mb-1.5">Pemakaian Air (m³)</label>
           <div class="relative">
             <input type="number" name="pemakaian_air_m3" id="tg_pemakaian_air" step="0.01" min="0" placeholder="0" oninput="recalcGrandTotal()" class="login-input" style="font-size:13px;padding-right:92px"/>
-            <button type="button" onclick="bukaScanTagihan('air')" title="Scan QR meteran air" class="tg-scan-btn absolute right-2 top-1/2 -translate-y-1/2">📷 Scan</button>
+            <button type="button" onclick="bukaScanTagihan('air')" title="Scan QR meteran air" class="tg-scan-btn absolute right-2 top-1/2 -translate-y-1/2">Scan</button>
           </div>
           <p class="text-[10px] text-white/30 mt-2">Tarif <?= $fmtRp($tarif['tarif_air_m3']) ?>/m³ · beban <?= $fmtRp($tarif['beban_air']) ?></p>
           <p class="text-xs font-semibold text-white/60 mt-1" id="tg_rincian_air">Tidak ada pemakaian = Rp 0</p>
           <?php if ($tarif['tarif_air_m3'] <= 0): ?>
-            <p class="text-[10px] font-bold text-amber-400 mt-2">⚠ Tarif belum diatur, hubungi Superadmin.</p>
+            <p class="text-[10px] font-bold text-amber-400 mt-2">Tarif belum diatur, hubungi Superadmin.</p>
           <?php endif; ?>
         </div>
       </div>
@@ -538,7 +538,7 @@ function closeTagihanModal() {
           </div>
           <div class="flex gap-3">
             <button type="button" onclick="closeTagihanModal()" class="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-sm py-3 rounded-xl transition-all">Batal</button>
-            <button type="submit" class="flex-1 login-btn py-3" style="background:linear-gradient(135deg,#d97706,#f59e0b);font-size:12px;">Kirim Tagihan</button>
+            <button type="submit" class="flex-1 login-btn py-3">Kirim Tagihan</button>
           </div>
         </div>
       </div>
@@ -561,9 +561,9 @@ function closeTagihanModal() {
     <div id="st_tahap_scan">
       <div id="st_reader" class="rounded-2xl overflow-hidden bg-black/40 mb-3" style="min-height:220px;"></div>
       <div class="grid grid-cols-2 gap-2 mb-3">
-        <button type="button" id="st_btn_kamera" onclick="stMulaiKamera()" class="bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 font-bold text-xs py-2.5 rounded-xl transition-all">📷 Mulai Kamera</button>
+        <button type="button" id="st_btn_kamera" onclick="stMulaiKamera()" class="bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 font-bold text-xs py-2.5 rounded-xl transition-all">Mulai kamera</button>
         <label class="bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 font-bold text-xs py-2.5 rounded-xl transition-all text-center cursor-pointer">
-          🖼 Pindai dari Foto
+          Pindai dari foto
           <input type="file" accept="image/*" capture="environment" class="hidden" onchange="stPindaiFoto(this)"/>
         </label>
       </div>
@@ -589,7 +589,7 @@ function closeTagihanModal() {
         <p class="text-xs font-semibold text-white/60 mt-2" id="st_pratinjau"></p>
       </div>
       <div class="flex gap-2">
-        <button type="button" onclick="stUlangi()" class="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-xs py-3 rounded-xl transition-all">↺ Scan Ulang</button>
+        <button type="button" onclick="stUlangi()" class="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-xs py-3 rounded-xl transition-all">Scan ulang</button>
         <button type="submit" id="st_btn_simpan" class="flex-1 login-btn py-3" style="font-size:12px;">Simpan &amp; Isi ke Tagihan</button>
       </div>
     </form>
@@ -612,7 +612,7 @@ function stSatuan() { return stJenis === 'listrik' ? 'kWh' : 'm³'; }
 function bukaScanTagihan(jenis) {
   stJenis = jenis; stData = null;
   const p = stPeriode();
-  document.getElementById('st_judul').textContent = jenis === 'listrik' ? '⚡ Scan Meteran Listrik' : '💧 Scan Meteran Air';
+  document.getElementById('st_judul').textContent = jenis === 'listrik' ? 'Scan meteran listrik' : 'Scan meteran air';
   document.getElementById('st_sub').textContent = document.getElementById('tg_info').textContent + ' · periode ' + ST_NAMA_BULAN[p.bulan - 1] + ' ' + p.tahun;
   document.getElementById('st_kode_manual').value = '';
   stTahap('scan');

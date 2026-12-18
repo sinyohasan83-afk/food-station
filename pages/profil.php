@@ -5,6 +5,7 @@ require_once __DIR__ . '/../includes/db.php';
 
 $myId = (int)($_SESSION['user_id'] ?? 0);
 $me = null;
+$riwayat = [];
 $dbError = false;
 
 if ($pdo) {
@@ -12,6 +13,11 @@ if ($pdo) {
         $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
         $stmt->execute([$myId]);
         $me = $stmt->fetch();
+
+        // Riwayat aktivitas sistem (dipindah dari Beranda) — 100 terakhir, beserta nama pelakunya
+        $riwayat = $pdo->query("SELECT a.judul, a.keterangan, a.referensi, a.created_at, u.nama AS oleh
+                                FROM aktivitas_log a LEFT JOIN users u ON u.id = a.user_id
+                                ORDER BY a.created_at DESC, a.id DESC LIMIT 100")->fetchAll();
     } catch (PDOException $e) {
         $dbError = true;
     }
@@ -122,5 +128,36 @@ $roleLabel = [
 
   </div>
 </div>
+
+<?php
+$bulanPendek = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+$fmtWaktu = fn(string $t) => date('j', strtotime($t)) . ' ' . $bulanPendek[(int)date('n', strtotime($t)) - 1] . ' ' . date('Y, H.i', strtotime($t));
+?>
+<details class="panel mt-6 riwayat-aktivitas">
+  <summary class="panel-head cursor-pointer select-none" style="border-bottom:0">
+    <div>
+      <h2 class="panel-title">Riwayat aktivitas sistem</h2>
+      <p class="panel-sub"><?= count($riwayat) ?> catatan terakhir: kontrak, tagihan, pembayaran, pencatatan meteran, dan lainnya</p>
+    </div>
+    <span class="link riwayat-toggle">Tampilkan</span>
+  </summary>
+  <div style="border-top:1px solid var(--border)">
+    <?php if (empty($riwayat)): ?>
+      <p class="empty-note">Belum ada aktivitas tercatat.</p>
+    <?php endif; ?>
+    <?php foreach ($riwayat as $a): ?>
+      <div class="row-item">
+        <div class="flex-1 min-w-0">
+          <p class="row-title"><?= htmlspecialchars($a['judul']) ?></p>
+          <?php if (!empty($a['keterangan'])): ?>
+            <p class="row-sub"><?= htmlspecialchars($a['keterangan']) ?></p>
+          <?php endif; ?>
+          <p class="row-sub">oleh <?= htmlspecialchars($a['oleh'] ?? 'Sistem') ?><?= !empty($a['referensi']) ? ' · ' . htmlspecialchars($a['referensi']) : '' ?></p>
+        </div>
+        <span class="row-time"><?= $fmtWaktu($a['created_at']) ?></span>
+      </div>
+    <?php endforeach; ?>
+  </div>
+</details>
 
 <?php endif; ?>

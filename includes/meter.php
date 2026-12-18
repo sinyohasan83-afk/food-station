@@ -176,10 +176,10 @@ function meter_render_lampiran(array $meterUnits, string $lampiran): string {
     $u = $meterUnits[(int)$x[1]];
     $labelUnit = $u['kode'] . ' – ' . $u['nama'];
     $kotak = '';
-    foreach ([['Meteran Listrik', '⚡', $u['meter_listrik_id']], ['Meteran Air', '💧', $u['meter_air_id']]] as [$judul, $ikon, $kode]) {
+    foreach ([['Meteran listrik', $u['meter_listrik_id']], ['Meteran air', $u['meter_air_id']]] as [$judul, $kode]) {
         if (empty($kode)) continue;
         $kotak .= '<div class="bg-white/5 border border-white/10 rounded-xl p-2.5">'
-            . '<p class="text-[10px] font-bold text-white/60 mb-1.5 text-center">' . $ikon . ' ' . htmlspecialchars($judul) . '</p>'
+            . '<p class="text-[10px] font-bold text-white/60 mb-1.5 text-center">' . htmlspecialchars($judul) . '</p>'
             . '<div class="meter-qr" data-lebar="140" data-kode="' . htmlspecialchars($kode) . '" data-judul="' . htmlspecialchars($judul)
             . '" data-unit="' . htmlspecialchars($labelUnit) . '"></div></div>';
     }

@@ -39,7 +39,7 @@ $belum = array_filter($rows, fn($r) => $r['status'] !== 'Lunas');
       <span class="text-white/60 text-xs font-semibold">Penagihan</span>
     </div>
     <h1 class="text-2xl font-extrabold text-white">Sistem Penagihan</h1>
-    <p class="text-white/35 text-sm mt-0.5">Periode: <?= date('F Y') ?></p>
+    <p class="text-white/35 text-sm mt-0.5">Periode: <?= ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][(int)date('n') - 1] . ' ' . date('Y') ?></p>
   </div>
   <!-- Export Dropdown Tagihan -->
   <div class="relative" id="exportDropdownTagihan">
@@ -135,7 +135,7 @@ $belum = array_filter($rows, fn($r) => $r['status'] !== 'Lunas');
 <div class="glass rounded-3xl overflow-hidden mb-6">
   <div class="px-6 py-4 border-b border-white/5 flex items-center justify-between">
     <h3 class="font-bold text-sm text-white">Daftar Tagihan Aktif</h3>
-    <span class="badge badge-indigo"><?= date('M Y') ?></span>
+    <span class="badge badge-indigo"><?= ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][(int)date('n') - 1] . ' ' . date('Y') ?></span>
   </div>
   <div class="overflow-x-auto">
   <table class="data-table">
@@ -221,7 +221,7 @@ $belum = array_filter($rows, fn($r) => $r['status'] !== 'Lunas');
       </div>
       <div class="flex gap-3 pt-2">
         <button type="button" onclick="closeBayarModal()" class="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-sm py-3 rounded-xl transition-all">Batal</button>
-        <button type="submit" class="flex-1 login-btn py-3" style="background:linear-gradient(135deg,#4f46e5,#6366f1);font-size:12px;">Konfirmasi Lunas</button>
+        <button type="submit" class="flex-1 login-btn py-3">Konfirmasi Lunas</button>
       </div>
     </form>
   </div>

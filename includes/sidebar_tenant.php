@@ -33,7 +33,7 @@ if ($pdo) {
 <aside class="sidebar w-64 flex-shrink-0 flex flex-col gap-1 overflow-y-auto p-4" id="sidebar">
 
   <a href="portal.php?page=home" class="sidebar-link <?= $currentPage === 'home' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-indigo-500/20 text-indigo-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
     </span>
     <span>Beranda</span>
@@ -47,31 +47,31 @@ if ($pdo) {
 
   <a href="portal.php?page=gudang"
      class="sidebar-link <?= $currentPage === 'gudang' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-orange-500/20 text-orange-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
     </span>
     <span>Gudang</span>
-    <span class="ml-auto sidebar-count bg-orange-500/20 text-orange-400" title="Unit tersedia"><?= $countGudang ?></span>
+    <span class="ml-auto sidebar-count" title="Unit tersedia"><?= $countGudang ?></span>
   </a>
 
   <a href="portal.php?page=toko"
      class="sidebar-link <?= $currentPage === 'toko' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-sky-500/20 text-sky-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
     </span>
     <span>Toko</span>
-    <span class="ml-auto sidebar-count bg-sky-500/20 text-sky-400" title="Unit tersedia"><?= $countToko ?></span>
+    <span class="ml-auto sidebar-count" title="Unit tersedia"><?= $countToko ?></span>
   </a>
 
   <!-- Kantin dengan submenu -->
   <div class="kantin-group">
     <button onclick="toggleKantin()"
             class="sidebar-link w-full <?= in_array($currentPage, ['kantin_gudang','kantin_toko']) ? 'active' : '' ?>">
-      <span class="sidebar-icon bg-emerald-500/20 text-emerald-400">
+      <span class="sidebar-icon">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
       </span>
       <span>Kantin</span>
-      <span class="ml-auto sidebar-count bg-emerald-500/20 text-emerald-400" title="Unit tersedia"><?= $countKantin ?></span>
+      <span class="ml-auto sidebar-count" title="Unit tersedia"><?= $countKantin ?></span>
       <svg id="kantinArrow"
            class="w-4 h-4 ml-1 text-white/30 transition-transform <?= in_array($currentPage, ['kantin_gudang','kantin_toko']) ? 'rotate-180' : '' ?>"
            fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -81,12 +81,12 @@ if ($pdo) {
     <div id="kantinSub" class="submenu <?= in_array($currentPage, ['kantin_gudang','kantin_toko']) ? 'open' : '' ?>">
       <a href="portal.php?page=kantin_gudang"
          class="submenu-link <?= $currentPage === 'kantin_gudang' ? 'active' : '' ?>">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
+        <span class="w-1 h-1 rounded-full bg-current opacity-50 flex-shrink-0"></span>
         Area Pergudangan
       </a>
       <a href="portal.php?page=kantin_toko"
          class="submenu-link <?= $currentPage === 'kantin_toko' ? 'active' : '' ?>">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
+        <span class="w-1 h-1 rounded-full bg-current opacity-50 flex-shrink-0"></span>
         Area Pertokoan
       </a>
     </div>
@@ -99,22 +99,22 @@ if ($pdo) {
   </div>
 
   <a href="portal.php?page=pesan" class="sidebar-link <?= $currentPage === 'pesan' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-teal-500/20 text-teal-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
     </span>
     <span>Pesan Admin</span>
     <?php if ($countUnreadPesan > 0): ?>
-      <span class="ml-auto sidebar-count bg-teal-500/20 text-teal-400"><?= $countUnreadPesan ?></span>
+      <span class="ml-auto sidebar-count is-alert"><?= $countUnreadPesan ?></span>
     <?php endif; ?>
   </a>
 
   <a href="portal.php?page=lengkapi" class="sidebar-link <?= $currentPage === 'lengkapi' ? 'active' : '' ?>">
-    <span class="sidebar-icon bg-pink-500/20 text-pink-400">
+    <span class="sidebar-icon">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
     </span>
     <span>Lengkapi Data</span>
     <?php if ($countBelumLengkap > 0): ?>
-      <span class="ml-auto sidebar-count bg-pink-500/20 text-pink-400"><?= $countBelumLengkap ?></span>
+      <span class="ml-auto sidebar-count is-alert"><?= $countBelumLengkap ?></span>
     <?php endif; ?>
   </a>
 
@@ -137,10 +137,7 @@ if ($pdo) {
 
   <!-- Footer -->
   <div class="mt-auto pt-4 border-t border-white/5 px-2">
-    <div class="bg-indigo-600/10 border border-indigo-500/20 rounded-2xl p-3 text-center">
-      <p class="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mb-1">Portal Penyewa</p>
-      <p class="text-xs text-white/50">v2.3 — 2026</p>
-    </div>
+    <p class="text-[11.5px]" style="color:var(--text-muted)">PT. Food Station · Portal Penyewa v2.3</p>
   </div>
 
 </aside>

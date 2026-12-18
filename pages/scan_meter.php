@@ -60,10 +60,10 @@ $namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus'
         <p class="text-xs text-white/30 px-6 text-center" id="sm_reader_hint">Kamera belum aktif. Klik <b>Mulai Kamera</b> lalu arahkan ke QR meteran.</p>
       </div>
       <div class="flex gap-3 mt-3">
-        <button type="button" id="sm_btn_start" onclick="mulaiKamera()" class="flex-1 login-btn py-2.5" style="font-size:12px;">📷 Mulai Kamera</button>
+        <button type="button" id="sm_btn_start" onclick="mulaiKamera()" class="flex-1 login-btn py-2.5" style="font-size:12px;">Mulai kamera</button>
         <button type="button" id="sm_btn_stop" onclick="hentikanKamera()" class="hidden flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-xs py-2.5 rounded-xl transition-all">Hentikan</button>
         <label class="flex-1 cursor-pointer text-center bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-xs py-2.5 rounded-xl transition-all">
-          🖼 Pindai dari Foto
+          Pindai dari foto
           <input type="file" accept="image/*" capture="environment" class="hidden" onchange="pindaiFoto(this)"/>
         </label>
       </div>
@@ -95,7 +95,7 @@ $namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus'
           <h2 class="text-xl font-extrabold text-white mt-2" id="sm_unit">—</h2>
           <p class="text-xs font-mono text-white/40 mt-0.5" id="sm_kode">—</p>
         </div>
-        <button type="button" onclick="resetHasil()" class="text-xs text-white/40 hover:text-white/70 font-bold">Scan lagi ↺</button>
+        <button type="button" onclick="resetHasil()" class="text-xs text-white/40 hover:text-white/70 font-bold">Scan lagi</button>
       </div>
 
       <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
@@ -124,15 +124,15 @@ $namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus'
         <p class="text-[10px] font-bold uppercase tracking-widest text-white/35 mb-2">Status pencatatan periode <span id="sm_periode_label"></span></p>
         <div class="grid grid-cols-2 gap-3">
           <div class="bg-white/5 border border-white/10 rounded-2xl p-3">
-            <p class="text-[10px] text-white/40 font-bold uppercase">⚡ Listrik</p>
+            <p class="text-[10px] text-white/40 font-bold uppercase">Listrik</p>
             <p class="text-sm font-bold text-white mt-0.5" id="sm_status_listrik">Belum dicatat</p>
           </div>
           <div class="bg-white/5 border border-white/10 rounded-2xl p-3">
-            <p class="text-[10px] text-white/40 font-bold uppercase">💧 Air</p>
+            <p class="text-[10px] text-white/40 font-bold uppercase">Air</p>
             <p class="text-sm font-bold text-white mt-0.5" id="sm_status_air">Belum dicatat</p>
           </div>
         </div>
-        <a id="sm_btn_tagih" href="#" class="hidden mt-4 w-full text-center block login-btn py-3" style="background:linear-gradient(135deg,#d97706,#f59e0b);font-size:12px;">Buat Tagihan dengan Pemakaian Ini →</a>
+        <a id="sm_btn_tagih" href="#" class="hidden mt-4 w-full text-center block login-btn py-3">Buat Tagihan dengan Pemakaian Ini →</a>
         <p id="sm_tagih_info" class="text-[10px] text-white/30 mt-2"></p>
       </div>
     </div>
@@ -203,7 +203,7 @@ function tampilkanHasil(d) {
   document.getElementById('sm_kosong').classList.add('hidden');
   document.getElementById('sm_hasil').classList.remove('hidden');
   const badge = document.getElementById('sm_jenis_badge');
-  badge.textContent = listrik ? '⚡ Meteran Listrik' : '💧 Meteran Air';
+  badge.textContent = listrik ? 'Meteran listrik' : 'Meteran air';
   badge.className = 'badge ' + (listrik ? 'badge-yellow' : 'badge-sky');
   document.getElementById('sm_unit').textContent = d.unit.kode + ' – ' + d.unit.nama + ' (' + d.unit.kategori + ')';
   document.getElementById('sm_kode').textContent = d.kode;

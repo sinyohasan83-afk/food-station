@@ -73,7 +73,7 @@ function renderSemuaMeterQr(root) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = el.dataset.btnClass || 'meter-qr-btn';
-    btn.textContent = '⬇ Unduh QR';
+    btn.textContent = 'Unduh QR';
     btn.addEventListener('click', function () { unduhMeterQr(kode, judul, unit); });
     el.appendChild(btn);
     el.setAttribute('data-siap', '1');
@@ -98,7 +98,7 @@ function siapkanAngkaAwal(d, sudah, satuan, namaBulan) {
     return {
       label: 'Angka bulan lalu · ' + namaBulan[s.bulan - 1] + ' ' + s.tahun + ' (' + satuan + ')',
       nilai: s.angka, kunci: true,
-      info: '✓ Diambil otomatis dari database' + (s.pemakaian !== null && s.pemakaian !== undefined
+      info: 'Diambil otomatis dari database' + (s.pemakaian !== null && s.pemakaian !== undefined
         ? ' · pemakaian bulan itu ' + fmt(s.pemakaian) + ' ' + satuan : ' · angka awal meteran')
     };
   }
@@ -106,7 +106,7 @@ function siapkanAngkaAwal(d, sudah, satuan, namaBulan) {
     return {
       label: 'Angka awal meteran (' + satuan + ')',
       nilai: sudah.angka, kunci: false,
-      info: '✓ Diambil dari angka awal yang sudah tercatat. Tinggal isi angka meteran sekarang.'
+      info: 'Diambil dari angka awal yang sudah tercatat. Tinggal isi angka meteran sekarang.'
     };
   }
   return {
