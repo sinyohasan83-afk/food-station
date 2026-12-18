@@ -118,6 +118,24 @@ if ($pdo) {
     <?php endif; ?>
   </a>
 
+  <!-- Akun: profil & keluar (selalu terlihat di sidebar) -->
+  <div class="mx-3 my-3 border-t border-white/5"></div>
+  <div class="px-3 pb-1">
+    <p class="sidebar-label">Akun</p>
+  </div>
+  <a href="portal.php?page=profil" class="sidebar-link <?= $currentPage === 'profil' ? 'active' : '' ?>">
+    <span class="sidebar-icon">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A9 9 0 0112 15a9 9 0 016.879 2.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    </span>
+    <span>Profil Saya</span>
+  </a>
+  <a href="logout_tenant.php" class="sidebar-link sidebar-logout" onclick="return confirm('Keluar dari akun ini?')">
+    <span class="sidebar-icon">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+    </span>
+    <span>Keluar</span>
+  </a>
+
   <!-- Spacer -->
   <div class="mx-3 my-3 border-t border-white/5"></div>
 

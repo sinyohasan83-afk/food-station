@@ -1034,3 +1034,10 @@ body.app-frame {
 }
 body.app-frame > .navbar { flex: none; position: relative; }
 body.app-frame > .app-body { flex: 1 1 auto; min-height: 0; height: auto; }
+
+/* Bingkai dikunci ke layar: walau browser mengingat posisi scroll lama,
+   navbar (menu profil & logout) tetap tampil di atas */
+body.app-frame { position: fixed; inset: 0; width: 100%; }
+body.app-shell .sidebar-logout,
+body.app-shell .sidebar-logout .sidebar-icon { color: var(--danger); }
+body.app-shell .sidebar-logout:hover { background: rgba(220, 60, 60, 0.08); }
