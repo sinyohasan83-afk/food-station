@@ -57,14 +57,20 @@ $namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus'
 
     <div>
       <div id="sm_reader" class="rounded-2xl overflow-hidden bg-black/40 border border-white/10" style="min-height:260px;display:flex;align-items:center;justify-content:center;">
-        <p class="text-xs text-white/30 px-6 text-center" id="sm_reader_hint">Kamera belum aktif. Klik <b>Mulai Kamera</b> lalu arahkan ke QR meteran.</p>
+        <p class="text-xs text-white/30 px-6 text-center" id="sm_reader_hint">Kamera belum aktif. Klik <b>Mulai kamera</b> lalu arahkan ke QR meteran, atau pindai dari foto / galeri di bawah.</p>
       </div>
       <div class="flex gap-3 mt-3">
         <button type="button" id="sm_btn_start" onclick="mulaiKamera()" class="flex-1 login-btn py-2.5" style="font-size:12px;">Mulai kamera</button>
         <button type="button" id="sm_btn_stop" onclick="hentikanKamera()" class="hidden flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-xs py-2.5 rounded-xl transition-all">Hentikan</button>
-        <label class="flex-1 cursor-pointer text-center bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 font-bold text-xs py-2.5 rounded-xl transition-all">
-          Pindai dari foto
+      </div>
+      <div class="grid grid-cols-2 gap-3 mt-3">
+        <label class="flex items-center justify-center gap-2 cursor-pointer text-center bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 font-bold text-xs py-2.5 rounded-xl transition-all" title="Buka kamera HP untuk memotret QR">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg> Foto pakai kamera
           <input type="file" accept="image/*" capture="environment" class="hidden" onchange="pindaiFoto(this)"/>
+        </label>
+        <label class="flex items-center justify-center gap-2 cursor-pointer text-center bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 font-bold text-xs py-2.5 rounded-xl transition-all" title="Pilih foto QR yang sudah tersimpan">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 16l-5-5L5 20"/></svg> Pilih dari galeri
+          <input type="file" accept="image/*" class="hidden" onchange="pindaiFoto(this)"/>
         </label>
       </div>
     </div>
@@ -77,7 +83,7 @@ $namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus'
         <button type="button" onclick="cariMeter(document.getElementById('sm_kode_manual').value)" class="flex-shrink-0 bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 font-bold text-xs px-4 rounded-xl transition-all">Cari</button>
       </div>
     </div>
-    <p class="text-[10px] text-white/30 leading-relaxed">Kamera browser hanya bisa dipakai di alamat <b>https://</b> atau localhost. Jika kamera tidak muncul, gunakan <b>Pindai dari Foto</b> (kamera HP) atau ketik ID meteran.</p>
+    <p class="text-[10px] text-white/30 leading-relaxed">Kamera browser hanya bisa dipakai di alamat <b>https://</b> atau localhost. Jika kamera tidak muncul, gunakan <b>Foto pakai kamera</b>, <b>Pilih dari galeri</b> (foto QR yang sudah tersimpan), atau ketik ID meteran.</p>
   </div>
 
   <!-- ============ Kolom kanan: hasil & pencatatan ============ -->
@@ -162,7 +168,7 @@ function mulaiKamera() {
     document.getElementById('sm_btn_start').classList.add('hidden');
     document.getElementById('sm_btn_stop').classList.remove('hidden');
   }).catch(function (err) {
-    showToast('Kamera tidak bisa dibuka: ' + (err && err.message ? err.message : err) + '. Gunakan Pindai dari Foto atau ketik ID.', 'error');
+    showToast('Kamera tidak bisa dibuka: ' + (err && err.message ? err.message : err) + '. Gunakan Foto pakai kamera / Pilih dari galeri, atau ketik ID.', 'error');
   });
 }
 function hentikanKamera() {

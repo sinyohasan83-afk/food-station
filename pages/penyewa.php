@@ -563,11 +563,15 @@ function closeTagihanModal() {
     <!-- Tahap 1: pindai -->
     <div id="st_tahap_scan">
       <div id="st_reader" class="rounded-2xl overflow-hidden bg-black/40 mb-3" style="min-height:220px;"></div>
+      <button type="button" id="st_btn_kamera" onclick="stMulaiKamera()" class="w-full mb-2 bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 font-bold text-xs py-2.5 rounded-xl transition-all">Mulai kamera</button>
       <div class="grid grid-cols-2 gap-2 mb-3">
-        <button type="button" id="st_btn_kamera" onclick="stMulaiKamera()" class="bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 font-bold text-xs py-2.5 rounded-xl transition-all">Mulai kamera</button>
-        <label class="bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 font-bold text-xs py-2.5 rounded-xl transition-all text-center cursor-pointer">
-          Pindai dari foto
+        <label class="flex items-center justify-center gap-2 cursor-pointer text-center bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 font-bold text-xs py-2.5 rounded-xl transition-all" title="Buka kamera HP untuk memotret QR">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg> Foto pakai kamera
           <input type="file" accept="image/*" capture="environment" class="hidden" onchange="stPindaiFoto(this)"/>
+        </label>
+        <label class="flex items-center justify-center gap-2 cursor-pointer text-center bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 font-bold text-xs py-2.5 rounded-xl transition-all" title="Pilih foto QR yang sudah tersimpan">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 16l-5-5L5 20"/></svg> Pilih dari galeri
+          <input type="file" accept="image/*" class="hidden" onchange="stPindaiFoto(this)"/>
         </label>
       </div>
       <form onsubmit="event.preventDefault(); stCari(document.getElementById('st_kode_manual').value);" class="flex gap-2">
@@ -643,7 +647,7 @@ function stMulaiKamera() {
     document.getElementById('st_btn_kamera').classList.add('hidden');
   }).catch(function (err) {
     document.getElementById('st_btn_kamera').classList.remove('hidden');
-    showToast('Kamera tidak bisa dibuka (' + (err && err.message ? err.message : err) + '). Pakai Pindai dari Foto atau ketik ID.', 'error');
+    showToast('Kamera tidak bisa dibuka (' + (err && err.message ? err.message : err) + '). Pakai Foto pakai kamera / Pilih dari galeri, atau ketik ID.', 'error');
   });
 }
 function stHentikanKamera() {
